@@ -193,8 +193,10 @@ router.post(
  *       - in: query
  *         name: newestFirst
  *         required: false
+ *         description: Sort newest first by default. Set to false for oldest first.
  *         schema:
  *           type: boolean
+ *           default: true
  *           example: true
  *     responses:
  *       200:

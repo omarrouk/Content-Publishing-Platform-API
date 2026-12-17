@@ -1,9 +1,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const Joi = require("joi");
+const express = require("express");
 const validate = require("../src/middlewares/validate");
 const { signupSchema } = require("../src/schemas/authSchemas");
 const { updateProfileSchema } = require("../src/schemas/userSchemas");
+const { getPostsQuerySchema } = require("../src/schemas/postSchemas");
 
 function createReq(body = {}, method = "PATCH") {
   return {
@@ -145,4 +147,38 @@ test("query-only GET routes allow an empty body", () => {
   });
 
   assert.equal(nextCalled, true);
+});
+
+test("query validation retains converted values without replacing Express query", () => {
+  const req = Object.create(express().request);
+  req.method = "GET";
+  req.url = "/?page=2&limit=5&newestFirst=false";
+
+  let calls = 0;
+  validate({ query: getPostsQuerySchema })(req, {}, (error) => {
+    assert.ifError(error);
+    calls++;
+  });
+
+  assert.equal(calls, 1);
+  assert.deepEqual(
+    { ...req.validatedQuery },
+    { page: 2, limit: 5, newestFirst: false },
+  );
+  assert.equal(req.query.newestFirst, "false");
+});
+
+test("an invalid Express query still produces a validation error", () => {
+  const req = Object.create(express().request);
+  req.method = "GET";
+  req.url = "/?newestFirst=invalid";
+
+  let error;
+  validate({ query: getPostsQuerySchema })(req, {}, (err) => {
+    error = err;
+  });
+
+  assert.equal(error?.statusCode, 400);
+  assert.equal(error.message, "Newest First must be a boolean");
+  assert.equal(req.validatedQuery, undefined);
 });

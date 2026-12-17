@@ -7,12 +7,10 @@ const AppError = require("../utils/AppError");
 
 exports.getRandomUsersPosts = async (req, res, next) => {
   try {
-    const page = +req.query.page || 1;
-    const limit = +req.query.limit || 10;
-    const newestFirst = req.query.newestFirst ? { createdAt: -1 } : null;
+    const { page = 1, limit = 10, newestFirst = false } = req.validatedQuery;
     //TODO get number of likes, number of comments, and comments with the post
     let posts = await Post.find()
-      .sort(newestFirst)
+      .sort(newestFirst ? { createdAt: -1 } : null)
       .skip((page - 1) * limit)
       .limit(limit)
       .populate("publisher", "username email firstName lastName");
@@ -70,9 +68,7 @@ exports.getMyFollowingsPosts = async (req, res, next) => {
       (followingRecord) => followingRecord.following,
     );
 
-    const page = +req.query.page || 1;
-    const limit = +req.query.limit || 10;
-    const newestFirst = !!req.query.newestFirst;
+    const { page = 1, limit = 10, newestFirst = true } = req.validatedQuery;
 
     const posts = await Post.find({ publisher: { $in: myFollowingsIds } })
       .sort({ createdAt: newestFirst ? -1 : 1 })

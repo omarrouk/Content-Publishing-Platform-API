@@ -53,7 +53,11 @@ const validate = (schema) => (req, res, next) => {
         continue;
       }
 
-      req[part] = value;
+      if (part === "query") {
+        req.validatedQuery = value;
+      } else {
+        req[part] = value;
+      }
     }
 
     if (allErrors.length > 0) {
