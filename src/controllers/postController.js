@@ -289,6 +289,8 @@ exports.deleteUserPost = async (req, res, next) => {
       },
     );
 
+    if (!post) throw new AppError("no post found with this id", 404);
+
     res.status(200).json({
       status: "success",
       message: "post deleted successfully",
