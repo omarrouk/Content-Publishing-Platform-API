@@ -155,6 +155,9 @@ exports.toggleLike = async (req, res, next) => {
     const postId = req.params?.id;
     if (!postId) throw new AppError("provide a post id", 400);
 
+    const post = await Post.findOne({ _id: postId }).select("_id");
+    if (!post) throw new AppError("no post found with this id", 404);
+
     let like = await Like.findOne({ user: userId, post: postId });
 
     if (like) {
