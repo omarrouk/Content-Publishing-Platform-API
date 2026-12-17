@@ -16,6 +16,8 @@ exports.getUserById = async (req, res, next) => {
     const user = await User.findById(userId).select(
       "-email -loggedOutAt -resetPasswordToken -resetPasswordTokenExpiredAt -createdAt -deletedAt -__v",
     );
+    if (!user) throw new AppError("no user found with this id", 404);
+
     const posts = await Post.find({ publisher: userId }).sort({
       createdAt: -1,
     });
