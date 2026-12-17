@@ -28,7 +28,7 @@ const userIdSchema = Joi.object({
 
 const updateUserRoleSchema = {
   params: Joi.object({
-    userId: objectIdSchema,
+    id: objectIdSchema,
   }),
   body: Joi.object({
     newRole: Joi.string()

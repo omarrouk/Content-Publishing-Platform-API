@@ -157,7 +157,7 @@ exports.changeMyPassword = async (req, res, next) => {
 
 exports.updateUserRole = async (req, res, next) => {
   try {
-    const userId = req.params?.userId;
+    const userId = req.params?.id;
     if (!userId) throw new AppError("provide a valid user id", 400);
 
     const userRole = req.body?.newRole.toUpperCase();
