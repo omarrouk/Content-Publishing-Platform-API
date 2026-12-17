@@ -80,6 +80,9 @@ exports.followUser = async (req, res, next) => {
       throw new AppError("can`t follow yourself", 400);
     }
 
+    const target = await User.findById(followingId).select("_id");
+    if (!target) throw new AppError("no user found with this id", 404);
+
     const follow = await Follow.create({
       follower: followerId,
       following: followingId,

@@ -578,8 +578,10 @@ router.patch(
  *               status: success
  *               message: follow created successfully
  *               follow:
+ *                 _id: 66a1f0d8a2c6d5d8f1e9a333
  *                 follower: 66a1f0d8a2c6d5d8f1e9a111
  *                 following: 66a1f0d8a2c6d5d8f1e9a222
+ *                 __v: 0
  *       400:
  *         description: Invalid follow request
  *         content:
@@ -610,6 +612,13 @@ router.patch(
  *                 value:
  *                   status: fail
  *                   message: jwt malformed
+ *       404:
+ *         description: Account not found or deleted
+ *         content:
+ *           application/json:
+ *             example:
+ *               status: fail
+ *               message: no user found with this id
  *   delete:
  *     tags:
  *       - Users
