@@ -515,21 +515,7 @@ router.patch(
  *           application/json:
  *             example:
  *               status: success
- *               message: password changed successfully
- *               user:
- *                 _id: 66a1f0d8a2c6d5d8f1e9a111
- *                 username: john_doe
- *                 email: john@example.com
- *                 firstName: John
- *                 lastName: Doe
- *                 profilePhoto: uploads/12344322-2323.jpg
- *                 role: USER
- *                 loggedOutAt: 2026-08-01T10:00:00.000Z
- *                 resetPasswordToken: null
- *                 resetPasswordTokenExpiredAt: null
- *                 createdAt: 2026-08-01T10:00:00.000Z
- *                 deletedAt: null
- *                 __v: 0
+ *               message: Password changed successfully
  *       400:
  *         description: Invalid password payload
  *         content:

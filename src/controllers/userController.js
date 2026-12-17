@@ -148,8 +148,7 @@ exports.changeMyPassword = async (req, res, next) => {
 
     res.status(200).json({
       status: "success",
-      message: "password changed successfully",
-      user,
+      message: "Password changed successfully",
     });
   } catch (error) {
     next(error);
