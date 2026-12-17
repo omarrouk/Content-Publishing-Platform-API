@@ -128,7 +128,18 @@ exports.forgotMyPassword = async (req, res, next) => {
       await emailUtils.sendEmail({
         to: user.email,
         subject: "Reset Password - Content Publishing Platform",
-        text: `${process.env.BASE_URL}:${process.env.port}/api/v1/users/reset-password?${resetToken}`,
+        text: [
+          "A password reset was requested for your Content Publishing Platform account.",
+          "",
+          `Your one-time reset token: ${resetToken}`,
+          "Keep this token private and use it promptly.",
+          "",
+          "1. On the API host you already use, open Swagger at /api-docs.",
+          "2. Under Users, open POST /api/v1/users/reset-password and select Try it out.",
+          "3. Paste the token into the resetToken field. In the JSON request body, replace the newPassword example with your new password, then select Execute.",
+          "",
+          "If you did not request a password reset, you can ignore this email.",
+        ].join("\n"),
       });
     }
 

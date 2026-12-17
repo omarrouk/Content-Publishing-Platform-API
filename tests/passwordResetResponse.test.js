@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const { forgotMyPassword } = require("../src/controllers/authcontroller");
 const errorHandler = require("../src/middlewares/errorHandler");
 const User = require("../src/models/userModel");
@@ -45,7 +46,18 @@ test("known and unknown emails get the same 200 response with no account or toke
   assert.deepEqual(known, { code: 200, body: expectedResponse });
   assert.equal(save.mock.callCount(), 1);
   assert.equal(send.mock.callCount(), 1);
-  assert.equal(send.mock.calls[0].arguments[0].to, knownEmail);
+  const [email] = send.mock.calls[0].arguments;
+  assert.equal(email.to, knownEmail);
+  assert.equal(email.subject, "Reset Password - Content Publishing Platform");
+  const tokenLine = email.text.match(/^Your one-time reset token: ([a-f0-9]{64})$/m);
+  assert.ok(tokenLine);
+  const [, token] = tokenLine;
+  assert.equal(user.resetPasswordToken, crypto.createHash("sha256").update(token).digest("hex"));
+  assert.match(email.text, /open Swagger at \/api-docs/);
+  assert.match(email.text, /POST \/api\/v1\/users\/reset-password/);
+  assert.match(email.text, /paste the token into the resetToken field/i);
+  assert.match(email.text, /JSON request body, replace the newPassword example/);
+  assert.doesNotMatch(email.text, /reset-password\?|https?:\/\//);
 
   const unknown = await requestReset({ email: unknownEmail });
   assert.deepEqual(unknown, known);

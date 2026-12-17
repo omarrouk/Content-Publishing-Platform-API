@@ -282,26 +282,32 @@ router.get(
  *                 example: john@example.com
  *     responses:
  *       200:
- *         description: Reset token sent successfully
+ *         description: Password reset request accepted whether or not the email matches an account
  *         content:
  *           application/json:
  *             example:
  *               status: success
- *               message: reset token sent successfully
+ *               message: If an account exists for this email, password reset instructions will be sent.
  *       400:
- *         description: Email is required
+ *         description: Missing or invalid email
+ *         content:
+ *           application/json:
+ *             examples:
+ *               missingEmail:
+ *                 value:
+ *                   status: fail
+ *                   message: Email is required
+ *               invalidEmail:
+ *                 value:
+ *                   status: fail
+ *                   message: Email is not valid
+ *       500:
+ *         description: Password reset request could not be processed
  *         content:
  *           application/json:
  *             example:
- *               status: fail
- *               message: Email is required
- *       404:
- *         description: No user found with the provided email
- *         content:
- *           application/json:
- *             example:
- *               status: fail
- *               message: no user found with this email
+ *               status: error
+ *               message: Something went wrong!
  */
 router.post(
   "/forgot-password",
@@ -320,9 +326,9 @@ router.post(
  *       - in: query
  *         name: resetToken
  *         required: true
+ *         description: The one-time token from your password reset email.
  *         schema:
  *           type: string
- *           example: 27d2b8c0e1f3a4b5c6d7e8f90123456789abcdef0123456789abcdef012345
  *     requestBody:
  *       required: true
  *       content:
@@ -353,7 +359,7 @@ router.post(
  *                 summary: Reset token is missing
  *                 value:
  *                   status: fail
- *                   message: reset token is required
+ *                   message: Reset token is required
  *               shortPassword:
  *                 summary: New password is too short
  *                 value:
@@ -364,6 +370,11 @@ router.post(
  *                 value:
  *                   status: fail
  *                   message: reset token is invalid
+ *               expiredResetToken:
+ *                 summary: Reset token has expired
+ *                 value:
+ *                   status: fail
+ *                   message: expired password reset token
  */
 router.post(
   "/reset-password",
