@@ -1,9 +1,14 @@
+const fs = require("node:fs");
 const multer = require("multer");
 const path = require("path");
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, "./uploads");
+    const destination = "./uploads";
+    fs.mkdir(destination, { recursive: true }, (err) => {
+      if (err) return cb(err);
+      cb(null, destination);
+    });
   },
   filename: (req, file, cb) => {
     const prefix = Date.now() + "-" + Math.round(Math.random() * 1000);
