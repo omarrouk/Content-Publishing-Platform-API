@@ -596,6 +596,13 @@ router
  *                 value:
  *                   status: fail
  *                   message: jwt malformed
+ *       404:
+ *         description: Post not found or deleted
+ *         content:
+ *           application/json:
+ *             example:
+ *               status: fail
+ *               message: no post found with this id
  */
 router
   .route("/:id/comments")

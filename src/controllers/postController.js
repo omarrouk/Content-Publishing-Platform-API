@@ -185,6 +185,9 @@ exports.addComment = async (req, res, next) => {
     const { text } = req.body;
     if (!text) throw new AppError("provide a comment", 400);
 
+    const post = await Post.findOne({ _id: postId }).select("_id");
+    if (!post) throw new AppError("no post found with this id", 404);
+
     const userId = req.user.id;
 
     const comment = await Comment.create({
