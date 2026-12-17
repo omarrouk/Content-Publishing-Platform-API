@@ -109,38 +109,36 @@ exports.logout = async (req, res, next) => {
 };
 
 exports.forgotMyPassword = async (req, res, next) => {
+  const email = req.body?.email;
+  if (!email) return next(new AppError("provide user email", 400));
+
   try {
-    const email = req.body?.email;
-    if (!email) throw new AppError("provide user email", 400);
-
     const user = await User.findOne({ email });
-    if (!user) throw new AppError("no user found with this email", 404);
+    if (user) {
+      const resetToken = crypto.randomBytes(32).toString("hex");
+      const resetHashToken = crypto
+        .createHash("sha256")
+        .update(resetToken)
+        .digest("hex");
 
-    const resetToken = crypto.randomBytes(32).toString("hex");
-    const resetHashToken = crypto
-      .createHash("sha256")
-      .update(resetToken)
-      .digest("hex");
+      user.resetPasswordToken = resetHashToken;
+      user.resetPasswordTokenExpiredAt = Date.now() + 10 * 60 * 1000;
+      await user.save();
 
-    user.resetPasswordToken = resetHashToken;
-    user.resetPasswordTokenExpiredAt = Date.now() + 10 * 60 * 1000;
-    await user.save();
+      await emailUtils.sendEmail({
+        to: user.email,
+        subject: "Reset Password - Content Publishing Platform",
+        text: `${process.env.BASE_URL}:${process.env.port}/api/v1/users/reset-password?${resetToken}`,
+      });
+    }
 
-    await emailUtils.sendEmail({
-      to: user.email,
-      subject: "Reset Password - Content Publishing Platform",
-      text: `${process.env.BASE_URL}:${process.env.port}/api/v1/users/reset-password?${resetToken}`,
-    });
-
-    res.status(200).json({
+    return res.status(200).json({
       status: "success",
-      message: "reset token sent successfully",
-      //TODO remove resetToken and user
-      resetToken,
-      user,
+      message: "If an account exists for this email, password reset instructions will be sent.",
     });
   } catch (error) {
-    next(error);
+    res.locals.hideInternalErrorDetails = true;
+    return next(error);
   }
 };
 

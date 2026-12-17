@@ -17,29 +17,31 @@ const errorHandler = (err, req, res, next) => {
   }
 
   // Keep client-facing errors safe outside explicit development mode.
-  let error = err;
+  if (!res.locals?.hideInternalErrorDetails) {
+    let error = err;
 
-  // 1. Intercept MongoDB/Mongoose Invalid ObjectID
-  if (error.name === "CastError") {
-    error = handleCastErrorDB(error);
-  }
-  // 2. Intercept MongoDB Duplicate Key Error (Code 11000)
-  else if (error.code === 11000) {
-    error = handleDuplicateFieldsDB(error);
-  }
-  // 3. Intercept Mongoose Schema Validation Errors
-  else if (error.name === "ValidationError") {
-    error = handleValidationErrorDB(error);
-  }
+    // 1. Intercept MongoDB/Mongoose Invalid ObjectID
+    if (error.name === "CastError") {
+      error = handleCastErrorDB(error);
+    }
+    // 2. Intercept MongoDB Duplicate Key Error (Code 11000)
+    else if (error.code === 11000) {
+      error = handleDuplicateFieldsDB(error);
+    }
+    // 3. Intercept Mongoose Schema Validation Errors
+    else if (error.name === "ValidationError") {
+      error = handleValidationErrorDB(error);
+    }
 
-  if (error.isOperational) {
-    return res.status(error.statusCode).json({
-      status: error.status,
-      message: error.message,
-    });
-  }
+    if (error.isOperational) {
+      return res.status(error.statusCode).json({
+        status: error.status,
+        message: error.message,
+      });
+    }
 
-  console.error("ERROR: ", error);
+    console.error("ERROR: ", error);
+  }
   return res.status(500).json({
     status: "error",
     message: "Something went wrong!",
