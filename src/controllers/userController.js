@@ -55,6 +55,9 @@ exports.updateMyProfile = async (req, res, next) => {
       updates.profilePhoto = req.file.path;
     }
 
+    if (!Object.keys(updates).length)
+      throw new AppError("Provide at least one field to update", 400);
+
     const user = await User.findByIdAndUpdate(userId, updates, {
       returnDocument: "after",
     });
