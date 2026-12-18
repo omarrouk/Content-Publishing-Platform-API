@@ -641,21 +641,45 @@ router.patch(
  *           example: 66a1f0d8a2c6d5d8f1e9a222
  *     responses:
  *       200:
- *         description: Unfollowed successfully
+ *         description: Unfollowed successfully, even if no follow existed
  *         content:
  *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [status, message, follow]
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   enum: [success]
+ *                 message:
+ *                   type: string
+ *                 follow:
+ *                   type: object
+ *                   nullable: true
+ *                   enum: [null]
+ *                   description: Always null after a successful unfollow request.
  *             example:
  *               status: success
  *               message: unfollowed successfully
- *               follow:
- *                 follower: 66a1f0d8a2c6d5d8f1e9a111
- *                 following: 66a1f0d8a2c6d5d8f1e9a222
+ *               follow: null
  *       400:
- *         description: Invalid unfollow request
+ *         description: Invalid user ID or self-unfollow. Validation messages can vary.
  *         content:
  *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [status, message]
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   enum: [fail]
+ *                 message:
+ *                   type: string
+ *                 stack:
+ *                   type: string
+ *                   description: Included only when NODE_ENV is development.
  *             examples:
- *               invalidFollowerId:
+ *               invalidUserId:
  *                 summary: Invalid user id
  *                 value:
  *                   status: fail
@@ -666,9 +690,21 @@ router.patch(
  *                   status: fail
  *                   message: can`t unfollow yourself
  *       401:
- *         description: Missing or invalid token
+ *         description: Missing, invalid, or expired token, unavailable account, or logged-out session.
  *         content:
  *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [status, message]
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   enum: [fail]
+ *                 message:
+ *                   type: string
+ *                 stack:
+ *                   type: string
+ *                   description: Included only when NODE_ENV is development.
  *             examples:
  *               missingToken:
  *                 summary: Bearer token is missing
@@ -676,10 +712,44 @@ router.patch(
  *                   status: fail
  *                   message: missed token. please login
  *               invalidToken:
- *                 summary: Bearer token is invalid
+ *                 summary: Bearer token is malformed
  *                 value:
  *                   status: fail
  *                   message: jwt malformed
+ *               expiredToken:
+ *                 summary: Bearer token has expired
+ *                 value:
+ *                   status: fail
+ *                   message: jwt expired
+ *               accountUnavailable:
+ *                 summary: The authenticated account no longer exists or was deleted
+ *                 value:
+ *                   status: fail
+ *                   message: user is no longer exists
+ *               loggedOut:
+ *                 summary: Session was logged out
+ *                 value:
+ *                   status: fail
+ *                   message: login and try again
+ *       500:
+ *         description: Unexpected server error. Outside development, internal details are not returned.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [status, message]
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   enum: [error]
+ *                 message:
+ *                   type: string
+ *                 stack:
+ *                   type: string
+ *                   description: Included only when NODE_ENV is development.
+ *             example:
+ *               status: error
+ *               message: Something went wrong!
  */
 router
   .route("/:id/follow")

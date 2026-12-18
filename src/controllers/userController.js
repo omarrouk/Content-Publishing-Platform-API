@@ -123,7 +123,7 @@ exports.unfollowUser = async (req, res, next) => {
       throw new AppError("can`t unfollow yourself", 400);
     }
 
-    const follow = await Follow.findOneAndDelete({
+    await Follow.findOneAndDelete({
       follower: followerId,
       following: followingId,
     });
@@ -131,7 +131,7 @@ exports.unfollowUser = async (req, res, next) => {
     res.status(200).json({
       status: "success",
       message: "unfollowed successfully",
-      follow,
+      follow: null,
     });
   } catch (error) {
     next(error);

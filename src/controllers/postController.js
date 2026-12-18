@@ -162,6 +162,7 @@ exports.toggleLike = async (req, res, next) => {
 
     if (like) {
       await Like.findByIdAndDelete(like.id);
+      like = null;
     } else {
       like = await Like.create({ user: userId, post: postId });
     }
