@@ -102,9 +102,12 @@ router.use(auth.protect);
  *             properties:
  *               text:
  *                 type: string
+ *                 minLength: 1
+ *                 description: Leading and trailing whitespace is removed. The text must be nonblank after trimming.
  *                 example: This is my first post in the platform.
  *               photos:
  *                 type: array
+ *                 description: Optional JPEG/JPG, PNG, or WebP images, up to 5 MiB (5,242,880 bytes) per file.
  *                 items:
  *                   type: string
  *                   format: binary
@@ -113,42 +116,79 @@ router.use(auth.protect);
  *         description: Post created successfully
  *         content:
  *           application/json:
- *             example:
- *               status: success
- *               message: post created successfully
- *               post:
- *                 _id: 66a1f0d8a2c6d5d8f1e9a333
- *                 publisher:
- *                   _id: 66a1f0d8a2c6d5d8f1e9a111
- *                   username: johndoe
- *                   email: john@example.com
- *                   firstName: John
- *                   lastName: Doe
- *                 text: Hello world
- *                 photos:
- *                   - uploads/photo1.jpg
- *                 createdAt: 2026-08-01T10:00:00.000Z
- *                 editedAt: null
- *                 deletedAt: null
+ *             examples:
+ *               withPhoto:
+ *                 summary: Post created with a photo
+ *                 value:
+ *                   status: success
+ *                   message: post created successfully
+ *                   post:
+ *                     _id: 66a1f0d8a2c6d5d8f1e9a333
+ *                     publisher: 66a1f0d8a2c6d5d8f1e9a111
+ *                     text: Hello world
+ *                     photos:
+ *                       - uploads/photo1.jpg
+ *                     createdAt: 2026-08-01T10:00:00.000Z
+ *                     editedAt: null
+ *                     deletedAt: null
+ *                     __v: 0
+ *               withoutPhotos:
+ *                 summary: Post created without photos
+ *                 value:
+ *                   status: success
+ *                   message: post created successfully
+ *                   post:
+ *                     _id: 66a1f0d8a2c6d5d8f1e9a333
+ *                     publisher: 66a1f0d8a2c6d5d8f1e9a111
+ *                     text: Hello world
+ *                     photos: []
+ *                     createdAt: 2026-08-01T10:00:00.000Z
+ *                     editedAt: null
+ *                     deletedAt: null
+ *                     __v: 0
  *       400:
  *         description: Missing or invalid post text
  *         content:
  *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [status, message]
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   enum: [fail]
+ *                 message:
+ *                   type: string
+ *                 stack:
+ *                   type: string
+ *                   description: Included only when NODE_ENV is development.
  *             examples:
  *               missingText:
  *                 summary: Text is missing
  *                 value:
  *                   status: fail
  *                   message: Post text is required
- *               tooShortText:
- *                 summary: Text is too short
+ *               blankText:
+ *                 summary: Text is empty or contains only whitespace
  *                 value:
  *                   status: fail
- *                   message: Post text must be at least 1 characters long
+ *                   message: Post text is required
  *       401:
- *         description: Missing or invalid token
+ *         description: Missing, invalid, or expired token, unavailable account, or logged-out session.
  *         content:
  *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [status, message]
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   enum: [fail]
+ *                 message:
+ *                   type: string
+ *                 stack:
+ *                   type: string
+ *                   description: Included only when NODE_ENV is development.
  *             examples:
  *               missingToken:
  *                 summary: Bearer token is missing
@@ -156,10 +196,44 @@ router.use(auth.protect);
  *                   status: fail
  *                   message: missed token. please login
  *               invalidToken:
- *                 summary: Bearer token is invalid
+ *                 summary: Bearer token is malformed
  *                 value:
  *                   status: fail
  *                   message: jwt malformed
+ *               expiredToken:
+ *                 summary: Bearer token has expired
+ *                 value:
+ *                   status: fail
+ *                   message: jwt expired
+ *               accountUnavailable:
+ *                 summary: The authenticated account no longer exists or was deleted
+ *                 value:
+ *                   status: fail
+ *                   message: user is no longer exists
+ *               loggedOut:
+ *                 summary: Session was logged out
+ *                 value:
+ *                   status: fail
+ *                   message: login and try again
+ *       500:
+ *         description: Upload rejected or an unexpected server error occurred. Outside development, internal details are not returned.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [status, message]
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   enum: [error]
+ *                 message:
+ *                   type: string
+ *                 stack:
+ *                   type: string
+ *                   description: Included only when NODE_ENV is development.
+ *             example:
+ *               status: error
+ *               message: Something went wrong!
  */
 router.post(
   "/",
