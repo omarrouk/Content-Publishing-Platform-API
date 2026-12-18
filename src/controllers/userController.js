@@ -196,6 +196,8 @@ exports.deleteUserAccount = async (req, res, next) => {
       { returnDocument: "after" },
     );
 
+    if (!user) throw new AppError("no user found with this id", 404);
+
     res.status(200).json({
       status: "success",
       message: "user deleted successfully",

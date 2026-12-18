@@ -810,6 +810,13 @@ router.patch(
  *             example:
  *               status: fail
  *               message: Provide a valid id
+ *       404:
+ *         description: User not found
+ *         content:
+ *           application/json:
+ *             example:
+ *               status: fail
+ *               message: no user found with this id
  *       401:
  *         description: Missing or invalid token
  *         content:
