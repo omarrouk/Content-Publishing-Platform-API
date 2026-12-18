@@ -772,6 +772,13 @@ router.use(auth.restrictTo("ADMIN"));
  *                 value:
  *                   status: fail
  *                   message: not allowed to complete this function
+ *       404:
+ *         description: User not found
+ *         content:
+ *           application/json:
+ *             example:
+ *               status: fail
+ *               message: no user found with this id
  */
 router.patch(
   "/update-user-role/:id",
