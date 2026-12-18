@@ -619,6 +619,13 @@ router.patch(
  *             example:
  *               status: fail
  *               message: no user found with this id
+ *       409:
+ *         description: Already following this user
+ *         content:
+ *           application/json:
+ *             example:
+ *               status: fail
+ *               message: You already follow this user
  *   delete:
  *     tags:
  *       - Users

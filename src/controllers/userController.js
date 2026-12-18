@@ -89,6 +89,17 @@ exports.followUser = async (req, res, next) => {
     const follow = await Follow.create({
       follower: followerId,
       following: followingId,
+    }).catch((error) => {
+      const { keyPattern } = error;
+      if (
+        error.code === 11000 &&
+        keyPattern?.follower === 1 &&
+        keyPattern?.following === 1 &&
+        Object.keys(keyPattern).length === 2
+      ) {
+        throw new AppError("You already follow this user", 409);
+      }
+      throw error;
     });
 
     res.status(201).json({
