@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const multer = require("multer");
 const path = require("path");
+const AppError = require("../utils/AppError");
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -26,7 +27,7 @@ const fileFilter = (req, file, cb) => {
   if (mimetype && extname) {
     return cb(null, true);
   } else {
-    cb(new Error("Only images (jpeg, jpg, png, webp) are allowed!"));
+    cb(new AppError("Only images (jpeg, jpg, png, webp) are allowed!", 400));
   }
 };
 

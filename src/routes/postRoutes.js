@@ -147,7 +147,7 @@ router.use(auth.protect);
  *                     deletedAt: null
  *                     __v: 0
  *       400:
- *         description: Missing or invalid post text
+ *         description: Missing or invalid post text, or unsupported image format
  *         content:
  *           application/json:
  *             schema:
@@ -173,6 +173,11 @@ router.use(auth.protect);
  *                 value:
  *                   status: fail
  *                   message: Post text is required
+ *               unsupportedImageFormat:
+ *                 summary: Unsupported image format
+ *                 value:
+ *                   status: fail
+ *                   message: Only images (jpeg, jpg, png, webp) are allowed!
  *       401:
  *         description: Missing, invalid, or expired token, unavailable account, or logged-out session.
  *         content:
@@ -216,7 +221,7 @@ router.use(auth.protect);
  *                   status: fail
  *                   message: login and try again
  *       500:
- *         description: Upload rejected or an unexpected server error occurred. Outside development, internal details are not returned.
+ *         description: Upload rejected for another reason or an unexpected server error occurred. Outside development, internal details are not returned.
  *         content:
  *           application/json:
  *             schema:

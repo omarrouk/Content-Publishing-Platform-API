@@ -74,7 +74,7 @@ const router = Router();
  *                 deletedAt: null
  *                 __v: 0
  *       400:
- *         description: Validation failed
+ *         description: Validation failed or unsupported image format
  *         content:
  *           application/json:
  *             examples:
@@ -93,6 +93,11 @@ const router = Router();
  *                 value:
  *                   status: fail
  *                   message: this email is already used by another user
+ *               unsupportedImageFormat:
+ *                 summary: Unsupported image format
+ *                 value:
+ *                   status: fail
+ *                   message: Only images (jpeg, jpg, png, webp) are allowed!
  */
 router.post(
   "/signup",
@@ -439,7 +444,7 @@ router.use(auth.protect);
  *                 deletedAt: null
  *                 __v: 0
  *       400:
- *         description: Validation failed or no fields provided
+ *         description: Validation failed, no fields provided, or unsupported image format
  *         content:
  *           application/json:
  *             examples:
@@ -458,6 +463,11 @@ router.use(auth.protect);
  *                 value:
  *                   status: fail
  *                   message: First name must be at least 3 characters long
+ *               unsupportedImageFormat:
+ *                 summary: Unsupported image format
+ *                 value:
+ *                   status: fail
+ *                   message: Only images (jpeg, jpg, png, webp) are allowed!
  *       401:
  *         description: Missing or invalid token
  *         content:
