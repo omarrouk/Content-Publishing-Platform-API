@@ -71,7 +71,7 @@ exports.getMyFollowingsPosts = async (req, res, next) => {
     const { page = 1, limit = 10, newestFirst = true } = req.validatedQuery;
 
     const posts = await Post.find({ publisher: { $in: myFollowingsIds } })
-      .sort({ createdAt: newestFirst ? -1 : 1 })
+      .sort({ createdAt: newestFirst ? -1 : 1, _id: newestFirst ? -1 : 1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .populate("publisher", "username email firstName lastName");
