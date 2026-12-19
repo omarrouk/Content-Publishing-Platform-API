@@ -1,11 +1,11 @@
 const Joi = require("joi");
-const { objectIdSchema, stringFieldSchema } = require("./common");
+const { objectIdSchema, stringFieldSchema, requiredBody } = require("./common");
 
 const addCommentSchema = {
   params: Joi.object({
     id: objectIdSchema,
   }),
-  body: Joi.object({
+  body: requiredBody({
     text: stringFieldSchema("Comment text", {
       min: 1,
       max: 1000,

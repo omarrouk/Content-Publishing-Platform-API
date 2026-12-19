@@ -3,9 +3,28 @@ const assert = require("node:assert/strict");
 const Joi = require("joi");
 const express = require("express");
 const validate = require("../src/middlewares/validate");
-const { signupSchema } = require("../src/schemas/authSchemas");
+const { signupSchema, loginSchema } = require("../src/schemas/authSchemas");
+const { addCommentSchema } = require("../src/schemas/commentSchemas");
 const { updateProfileSchema } = require("../src/schemas/userSchemas");
-const { getPostsQuerySchema } = require("../src/schemas/postSchemas");
+const { createPostSchema, getPostsQuerySchema } = require("../src/schemas/postSchemas");
+
+for (const [operation, schema] of [
+  ["signup", signupSchema],
+  ["login", loginSchema],
+  ["create post", createPostSchema],
+  ["add comment", addCommentSchema],
+]) {
+  test(`${operation}: a missing body fails validation with HTTP 400`, () => {
+    const req = {
+      method: "POST",
+      ...(operation === "add comment" ? { params: { id: "66a1f0d8a2c6d5d8f1e9a111" } } : {}),
+    };
+    let error;
+    validate(schema)(req, {}, (err) => { error = err; });
+    assert.equal(error?.statusCode, 400);
+    assert.equal(error.message, "Request body is required");
+  });
+}
 
 function createReq(body = {}, method = "PATCH") {
   return {

@@ -147,21 +147,18 @@ router.use(auth.protect);
  *                     deletedAt: null
  *                     __v: 0
  *       400:
- *         description: Missing or invalid post text, or unsupported image format
+ *         description: Missing or invalid post text, or invalid image upload.
  *         content:
  *           application/json:
  *             schema:
  *               type: object
- *               required: [status, message]
+ *               required: ["status", "message"]
  *               properties:
  *                 status:
  *                   type: string
- *                   enum: [fail]
+ *                   enum: ["fail"]
  *                 message:
  *                   type: string
- *                 stack:
- *                   type: string
- *                   description: Included only when NODE_ENV is development.
  *             examples:
  *               missingText:
  *                 summary: Text is missing
@@ -178,6 +175,26 @@ router.use(auth.protect);
  *                 value:
  *                   status: fail
  *                   message: Only images (jpeg, jpg, png, webp) are allowed!
+ *               unexpectedUploadField:
+ *                 summary: The request used an unexpected upload field
+ *                 value:
+ *                   status: fail
+ *                   message: Unexpected upload field. Please check the field name.
+ *               fileTooLarge:
+ *                 summary: An uploaded file reached the 5 MiB limit
+ *                 value:
+ *                   status: fail
+ *                   message: File is too large.
+ *               missingRequestBody:
+ *                 summary: Request body is missing
+ *                 value:
+ *                   status: fail
+ *                   message: Request body is required
+ *               nonStringText:
+ *                 summary: Post text is not a string
+ *                 value:
+ *                   status: fail
+ *                   message: Post text must be a string
  *       401:
  *         description: Missing, invalid, or expired token, unavailable account, or logged-out session.
  *         content:
@@ -191,9 +208,6 @@ router.use(auth.protect);
  *                   enum: [fail]
  *                 message:
  *                   type: string
- *                 stack:
- *                   type: string
- *                   description: Included only when NODE_ENV is development.
  *             examples:
  *               missingToken:
  *                 summary: Bearer token is missing
@@ -205,6 +219,11 @@ router.use(auth.protect);
  *                 value:
  *                   status: fail
  *                   message: jwt malformed
+ *               wrongSignature:
+ *                 summary: Bearer token signature is invalid
+ *                 value:
+ *                   status: fail
+ *                   message: invalid signature
  *               expiredToken:
  *                 summary: Bearer token has expired
  *                 value:
@@ -221,7 +240,7 @@ router.use(auth.protect);
  *                   status: fail
  *                   message: login and try again
  *       500:
- *         description: Upload rejected for another reason or an unexpected server error occurred. Outside development, internal details are not returned.
+ *         description: An unexpected server error occurred.
  *         content:
  *           application/json:
  *             schema:
@@ -233,12 +252,12 @@ router.use(auth.protect);
  *                   enum: [error]
  *                 message:
  *                   type: string
- *                 stack:
- *                   type: string
- *                   description: Included only when NODE_ENV is development.
- *             example:
- *               status: error
- *               message: Something went wrong!
+ *             examples:
+ *               genericServerError:
+ *                 summary: An unexpected server error occurred
+ *                 value:
+ *                   status: error
+ *                   message: Something went wrong!
  */
 router.post(
   "/",
@@ -361,12 +380,17 @@ router.get(
  *               status: success
  *               message: post deleted successfully
  *       400:
- *         description: Missing post id
+ *         description: Missing post id.
  *         content:
  *           application/json:
- *             example:
- *               status: fail
- *               message: provide a valid post id
+ *             examples:
+ *               invalidPostId:
+ *                 summary: Post id fails validation
+ *                 value:
+ *                   status: fail
+ *                   message: Provide a valid id, Provide a valid id
+ *       403:
+ *         $ref: '#/components/responses/AdminRequired'
  *       404:
  *         description: Post not found
  *         content:
@@ -448,20 +472,30 @@ router.delete(
  *                 editedAt: null
  *                 deletedAt: null
  *       400:
- *         description: Missing or invalid post text
+ *         description: Missing or invalid post text.
  *         content:
  *           application/json:
  *             examples:
  *               missingText:
- *                 summary: Text is missing
+ *                 summary: Post text field is missing
+ *                 value:
+ *                   status: fail
+ *                   message: Post text is required
+ *               blankText:
+ *                 summary: Post text is blank
+ *                 value:
+ *                   status: fail
+ *                   message: Post text is required
+ *               invalidPostId:
+ *                 summary: Post id fails validation
+ *                 value:
+ *                   status: fail
+ *                   message: Provide a valid id, Provide a valid id
+ *               missingRequestBody:
+ *                 summary: Request body is missing
  *                 value:
  *                   status: fail
  *                   message: provide the updated post text
- *               tooShortText:
- *                 summary: Text is too short
- *                 value:
- *                   status: fail
- *                   message: Post text must be at least 1 characters long
  *       404:
  *         description: Post not found for the authenticated user
  *         content:
@@ -506,12 +540,15 @@ router.delete(
  *               status: success
  *               message: post deleted successfully
  *       400:
- *         description: Missing post id
+ *         description: Missing post id.
  *         content:
  *           application/json:
- *             example:
- *               status: fail
- *               message: provide a post id
+ *             examples:
+ *               invalidPostId:
+ *                 summary: Post id fails validation
+ *                 value:
+ *                   status: fail
+ *                   message: Provide a valid id, Provide a valid id
  *       404:
  *         description: Post not found for the authenticated user
  *         content:
@@ -612,9 +649,6 @@ router
  *                   enum: [fail]
  *                 message:
  *                   type: string
- *                 stack:
- *                   type: string
- *                   description: Included only when NODE_ENV is development.
  *             example:
  *               status: fail
  *               message: Provide a valid id
@@ -631,9 +665,6 @@ router
  *                   enum: [fail]
  *                 message:
  *                   type: string
- *                 stack:
- *                   type: string
- *                   description: Included only when NODE_ENV is development.
  *             example:
  *               status: fail
  *               message: no post found with this id
@@ -650,9 +681,6 @@ router
  *                   enum: [fail]
  *                 message:
  *                   type: string
- *                 stack:
- *                   type: string
- *                   description: Included only when NODE_ENV is development.
  *             examples:
  *               missingToken:
  *                 summary: Bearer token is missing
@@ -680,7 +708,7 @@ router
  *                   status: fail
  *                   message: login and try again
  *       500:
- *         description: Unexpected server error. Outside development, internal details are not returned.
+ *         description: Unexpected server error. Internal details are not returned.
  *         content:
  *           application/json:
  *             schema:
@@ -692,9 +720,6 @@ router
  *                   enum: [error]
  *                 message:
  *                   type: string
- *                 stack:
- *                   type: string
- *                   description: Included only when NODE_ENV is development.
  *             example:
  *               status: error
  *               message: Something went wrong!
@@ -751,7 +776,7 @@ router
  *                 createdAt: 2026-08-03T11:29:36.592Z
  *                 __v: 0
  *       400:
- *         description: Missing or invalid comment text
+ *         description: Missing or invalid comment text.
  *         content:
  *           application/json:
  *             examples:
@@ -765,6 +790,16 @@ router
  *                 value:
  *                   status: fail
  *                   message: Comment text must not exceed 1000 characters
+ *               missingRequestBody:
+ *                 summary: Request body is missing
+ *                 value:
+ *                   status: fail
+ *                   message: Request body is required
+ *               invalidPostId:
+ *                 summary: Post id fails validation
+ *                 value:
+ *                   status: fail
+ *                   message: Provide a valid id, Provide a valid id
  *       401:
  *         description: Missing or invalid token
  *         content:
@@ -844,17 +879,32 @@ router
  *                 createdAt: 2026-08-03T11:29:36.592Z
  *                 __v: 0
  *       400:
- *         description: Missing required ids or text
+ *         description: Missing required ids or text.
  *         content:
  *           application/json:
  *             examples:
- *               missingIds:
- *                 summary: Required ids are missing
+ *               invalidPostId:
+ *                 summary: Post id fails validation
  *                 value:
  *                   status: fail
- *                   message: post id & comment id are required
+ *                   message: Provide a valid id, Provide a valid id
+ *               invalidCommentId:
+ *                 summary: Comment id fails validation
+ *                 value:
+ *                   status: fail
+ *                   message: Provide a valid id, Provide a valid id
  *               missingText:
- *                 summary: Text is missing
+ *                 summary: Comment text field is missing
+ *                 value:
+ *                   status: fail
+ *                   message: Comment text is required
+ *               longText:
+ *                 summary: Comment text is too long
+ *                 value:
+ *                   status: fail
+ *                   message: Comment text must not exceed 1000 characters
+ *               missingRequestBody:
+ *                 summary: Request body is missing
  *                 value:
  *                   status: fail
  *                   message: provide the updated comment updatedText
@@ -908,15 +958,20 @@ router
  *               status: success
  *               message: comment deleted successfully
  *       400:
- *         description: Missing required ids
+ *         description: Missing required ids.
  *         content:
  *           application/json:
  *             examples:
- *               missingIds:
- *                 summary: Required ids are missing
+ *               invalidPostId:
+ *                 summary: Post id fails validation
  *                 value:
  *                   status: fail
- *                   message: post id & comment id are required
+ *                   message: Provide a valid id, Provide a valid id
+ *               invalidCommentId:
+ *                 summary: Comment id fails validation
+ *                 value:
+ *                   status: fail
+ *                   message: Provide a valid id, Provide a valid id
  *       404:
  *         description: Comment not found or not owned by user
  *         content:

@@ -31,12 +31,17 @@ const router = Router();
  *               status: success
  *               message: comment deleted successfully
  *       400:
- *         description: Missing comment id
+ *         description: Invalid comment id.
  *         content:
  *           application/json:
- *             example:
- *               status: fail
- *               message: provide a valid comment id
+ *             examples:
+ *               invalidCommentId:
+ *                 summary: Comment id fails validation
+ *                 value:
+ *                   status: fail
+ *                   message: Provide a valid id, Provide a valid id
+ *       403:
+ *         $ref: '#/components/responses/AdminRequired'
  *       404:
  *         description: Comment not found
  *         content:

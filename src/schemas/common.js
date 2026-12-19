@@ -39,7 +39,11 @@ const stringFieldSchema = (label, { min, max, required = false } = {}) => {
   });
 };
 
+const requiredBody = (fields) =>
+  Joi.object(fields).required().messages({ "any.required": "Request body is required" });
+
 module.exports = {
+  requiredBody,
   objectIdSchema,
   passwordSchema,
   emailSchema,

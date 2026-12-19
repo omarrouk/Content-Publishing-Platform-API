@@ -1,7 +1,7 @@
 const Joi = require("joi");
-const { objectIdSchema, stringFieldSchema } = require("./common");
+const { objectIdSchema, stringFieldSchema, requiredBody } = require("./common");
 
-const createPostSchema = Joi.object({
+const createPostSchema = requiredBody({
   text: stringFieldSchema("Post text", { min: 1, required: true }),
 });
 

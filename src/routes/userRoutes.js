@@ -74,30 +74,93 @@ const router = Router();
  *                 deletedAt: null
  *                 __v: 0
  *       400:
- *         description: Validation failed or unsupported image format
+ *         description: Invalid signup fields, duplicate credentials, or invalid image upload.
  *         content:
  *           application/json:
+ *             schema:
+ *               type: object
+ *               required: ["status", "message"]
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   enum: ["fail"]
+ *                 message:
+ *                   type: string
  *             examples:
  *               missingRequiredFields:
- *                 summary: Missing required fields
+ *                 summary: Required signup fields are missing
  *                 value:
  *                   status: fail
- *                   message: Username is required, Email is required, Password is required
+ *                   message: Username is required, Email is required, Password is required, First name is required, Last name is required
  *               invalidFieldLength:
- *                 summary: Field is too short or too long
+ *                 summary: Password is too short
  *                 value:
  *                   status: fail
  *                   message: Password must be at least 8 characters long
- *               duplicatedCredentials:
- *                 summary: Email or username already exists
+ *               duplicateEmail:
+ *                 summary: Email already exists
  *                 value:
  *                   status: fail
  *                   message: this email is already used by another user
+ *               duplicateUsername:
+ *                 summary: Username already exists
+ *                 value:
+ *                   status: fail
+ *                   message: this username is already used by another user
+ *               duplicateField:
+ *                 summary: A unique field conflicts when the database writes the user
+ *                 value:
+ *                   status: fail
+ *                   message: "Duplicate field value: username: taken_fixture. Please use another value!"
+ *               weakPassword:
+ *                 summary: The password does not meet the model strength rules
+ *                 value:
+ *                   status: fail
+ *                   message: Invalid input data. Password must be at least 8 characters long and include uppercase letters, lowercase letters, numbers, and symbols
  *               unsupportedImageFormat:
  *                 summary: Unsupported image format
  *                 value:
  *                   status: fail
  *                   message: Only images (jpeg, jpg, png, webp) are allowed!
+ *               unexpectedUploadField:
+ *                 summary: The request used an unexpected upload field
+ *                 value:
+ *                   status: fail
+ *                   message: Unexpected upload field. Please check the field name.
+ *               fileTooLarge:
+ *                 summary: An uploaded file reached the 5 MiB limit
+ *                 value:
+ *                   status: fail
+ *                   message: File is too large.
+ *               missingRequestBody:
+ *                 summary: Request body is missing
+ *                 value:
+ *                   status: fail
+ *                   message: Request body is required
+ *       500:
+ *         description: JWT signing could not be configured or an unexpected server error occurred.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [status, message]
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   enum: [error]
+ *                 message:
+ *                   type: string
+ *             examples:
+ *               genericServerError:
+ *                 summary: An unexpected server error occurred
+ *                 value:
+ *                   status: error
+ *                   message: Something went wrong!
+ *               tokenConfiguration:
+ *                 summary: JWT signing is not configured
+ *                 value:
+ *                   status: error
+ *                   message: JWT secret is not configured
  */
 router.post(
   "/signup",
@@ -154,12 +217,34 @@ router.post(
  *                 deletedAt: null
  *                 __v: 0
  *       400:
- *         description: Missing required field
+ *         description: Invalid or missing login fields.
  *         content:
  *           application/json:
- *             example:
- *               status: fail
- *               message: Email is required
+ *             examples:
+ *               requestValidation:
+ *                 value:
+ *                   status: fail
+ *                   message: Email is required
+ *               missingRequestBody:
+ *                 summary: Request body is missing
+ *                 value:
+ *                   status: fail
+ *                   message: Request body is required
+ *               missingPassword:
+ *                 summary: Password is missing
+ *                 value:
+ *                   status: fail
+ *                   message: Password is required
+ *               invalidEmail:
+ *                 summary: Email format is invalid
+ *                 value:
+ *                   status: fail
+ *                   message: Email is not valid
+ *               shortPassword:
+ *                 summary: Password is too short
+ *                 value:
+ *                   status: fail
+ *                   message: Password must be at least 8 characters long
  *       401:
  *         description: Invalid credentials
  *         content:
@@ -167,6 +252,19 @@ router.post(
  *             example:
  *               status: fail
  *               message: wrong email or password
+ *       500:
+ *         description: JWT signing is not configured or an unexpected server error occurred.
+ *         content:
+ *           application/json:
+ *             examples:
+ *               unexpectedError:
+ *                 value:
+ *                   status: error
+ *                   message: Something went wrong!
+ *               jwtConfiguration:
+ *                 value:
+ *                   status: error
+ *                   message: JWT secret is not configured
  */
 router.post("/login", validate(authSchema.loginSchema), authController.login);
 
@@ -294,7 +392,7 @@ router.get(
  *               status: success
  *               message: If an account exists for this email, password reset instructions will be sent.
  *       400:
- *         description: Missing or invalid email
+ *         description: Missing or invalid email.
  *         content:
  *           application/json:
  *             examples:
@@ -306,6 +404,11 @@ router.get(
  *                 value:
  *                   status: fail
  *                   message: Email is not valid
+ *               missingRequestBody:
+ *                 summary: Request body is missing
+ *                 value:
+ *                   status: fail
+ *                   message: provide user email
  *       500:
  *         description: Password reset request could not be processed
  *         content:
@@ -356,7 +459,7 @@ router.post(
  *               status: success
  *               message: password resetted successfully
  *       400:
- *         description: Missing or invalid reset data
+ *         description: Missing or invalid reset data.
  *         content:
  *           application/json:
  *             examples:
@@ -380,6 +483,16 @@ router.post(
  *                 value:
  *                   status: fail
  *                   message: expired password reset token
+ *               weakPassword:
+ *                 summary: Password fails model strength validation
+ *                 value:
+ *                   status: fail
+ *                   message: Invalid input data. Password must be at least 8 characters long and include uppercase letters, lowercase letters, numbers, and symbols
+ *               missingPassword:
+ *                 summary: Password field is missing
+ *                 value:
+ *                   status: fail
+ *                   message: Password is required
  */
 router.post(
   "/reset-password",
@@ -444,9 +557,18 @@ router.use(auth.protect);
  *                 deletedAt: null
  *                 __v: 0
  *       400:
- *         description: Validation failed, no fields provided, or unsupported image format
+ *         description: Invalid or missing profile fields, a duplicate unique field, or invalid image upload.
  *         content:
  *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [status, message]
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   enum: [fail]
+ *                 message:
+ *                   type: string
  *             examples:
  *               missingUpdateFields:
  *                 summary: No fields were provided
@@ -459,7 +581,7 @@ router.use(auth.protect);
  *                   status: fail
  *                   message: Email is not valid
  *               invalidNameLength:
- *                 summary: Name is too short or too long
+ *                 summary: First name is too short
  *                 value:
  *                   status: fail
  *                   message: First name must be at least 3 characters long
@@ -468,10 +590,34 @@ router.use(auth.protect);
  *                 value:
  *                   status: fail
  *                   message: Only images (jpeg, jpg, png, webp) are allowed!
+ *               duplicateField:
+ *                 summary: A unique field conflicts when the database writes the user
+ *                 value:
+ *                   status: fail
+ *                   message: "Duplicate field value: username: taken_fixture. Please use another value!"
+ *               unexpectedUploadField:
+ *                 summary: The request used an unexpected upload field
+ *                 value:
+ *                   status: fail
+ *                   message: Unexpected upload field. Please check the field name.
+ *               fileTooLarge:
+ *                 summary: An uploaded file reached the 5 MiB limit
+ *                 value:
+ *                   status: fail
+ *                   message: File is too large.
  *       401:
- *         description: Missing or invalid token
+ *         description: Missing, invalid, or expired token, unavailable account, or logged-out session.
  *         content:
  *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [status, message]
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   enum: [fail]
+ *                 message:
+ *                   type: string
  *             examples:
  *               missingToken:
  *                 summary: Bearer token is missing
@@ -479,10 +625,49 @@ router.use(auth.protect);
  *                   status: fail
  *                   message: missed token. please login
  *               invalidToken:
- *                 summary: Bearer token is invalid
+ *                 summary: Bearer token signature is invalid
  *                 value:
  *                   status: fail
  *                   message: invalid signature
+ *               malformedToken:
+ *                 summary: Bearer token is malformed
+ *                 value:
+ *                   status: fail
+ *                   message: jwt malformed
+ *               expiredToken:
+ *                 summary: Bearer token has expired
+ *                 value:
+ *                   status: fail
+ *                   message: jwt expired
+ *               accountUnavailable:
+ *                 summary: The authenticated account no longer exists or was deleted
+ *                 value:
+ *                   status: fail
+ *                   message: user is no longer exists
+ *               loggedOut:
+ *                 summary: Session was logged out
+ *                 value:
+ *                   status: fail
+ *                   message: login and try again
+ *       500:
+ *         description: An unexpected server error occurred.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [status, message]
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   enum: [error]
+ *                 message:
+ *                   type: string
+ *             examples:
+ *               genericServerError:
+ *                 summary: An unexpected server error occurred
+ *                 value:
+ *                   status: error
+ *                   message: Something went wrong!
  */
 router.patch(
   "/me",
@@ -527,20 +712,30 @@ router.patch(
  *               status: success
  *               message: Password changed successfully
  *       400:
- *         description: Invalid password payload
+ *         description: Invalid password payload.
  *         content:
  *           application/json:
  *             examples:
  *               missingCurrentPassword:
- *                 summary: Current password missing
+ *                 summary: Current password field is missing
  *                 value:
  *                   status: fail
- *                   message: enter your current password
+ *                   message: Current password is required
  *               shortNewPassword:
  *                 summary: New password is too short
  *                 value:
  *                   status: fail
  *                   message: Password must be at least 8 characters long
+ *               samePassword:
+ *                 summary: Current and new passwords are the same
+ *                 value:
+ *                   status: fail
+ *                   message: can`t use the same password
+ *               weakPassword:
+ *                 summary: Password fails model strength validation
+ *                 value:
+ *                   status: fail
+ *                   message: Invalid input data. Password must be at least 8 characters long and include uppercase letters, lowercase letters, numbers, and symbols
  *       401:
  *         description: Authentication failed or current password is wrong
  *         content:
@@ -685,9 +880,6 @@ router.patch(
  *                   enum: [fail]
  *                 message:
  *                   type: string
- *                 stack:
- *                   type: string
- *                   description: Included only when NODE_ENV is development.
  *             examples:
  *               invalidUserId:
  *                 summary: Invalid user id
@@ -712,9 +904,6 @@ router.patch(
  *                   enum: [fail]
  *                 message:
  *                   type: string
- *                 stack:
- *                   type: string
- *                   description: Included only when NODE_ENV is development.
  *             examples:
  *               missingToken:
  *                 summary: Bearer token is missing
@@ -742,7 +931,7 @@ router.patch(
  *                   status: fail
  *                   message: login and try again
  *       500:
- *         description: Unexpected server error. Outside development, internal details are not returned.
+ *         description: Unexpected server error. Internal details are not returned.
  *         content:
  *           application/json:
  *             schema:
@@ -754,9 +943,6 @@ router.patch(
  *                   enum: [error]
  *                 message:
  *                   type: string
- *                 stack:
- *                   type: string
- *                   description: Included only when NODE_ENV is development.
  *             example:
  *               status: error
  *               message: Something went wrong!
@@ -820,7 +1006,7 @@ router.use(auth.restrictTo("ADMIN"));
  *                 deletedAt: null
  *                 __v: 0
  *       400:
- *         description: Invalid role or missing user id
+ *         description: Invalid role or missing user id.
  *         content:
  *           application/json:
  *             examples:
@@ -831,6 +1017,16 @@ router.use(auth.restrictTo("ADMIN"));
  *                   message: Provide a valid id
  *               invalidRole:
  *                 summary: Role is invalid
+ *                 value:
+ *                   status: fail
+ *                   message: Role must be either ADMIN or USER
+ *               missingRole:
+ *                 summary: Role is missing
+ *                 value:
+ *                   status: fail
+ *                   message: Role is required
+ *               missingRequestBody:
+ *                 summary: Request body is missing
  *                 value:
  *                   status: fail
  *                   message: provide a valid user role
@@ -898,12 +1094,17 @@ router.patch(
  *               status: success
  *               message: user deleted successfully
  *       400:
- *         description: Invalid user id
+ *         description: Invalid user id.
  *         content:
  *           application/json:
- *             example:
- *               status: fail
- *               message: Provide a valid id
+ *             examples:
+ *               invalidUserId:
+ *                 summary: User id fails validation
+ *                 value:
+ *                   status: fail
+ *                   message: Provide a valid id, Provide a valid id
+ *       403:
+ *         $ref: '#/components/responses/AdminRequired'
  *       404:
  *         description: User not found
  *         content:

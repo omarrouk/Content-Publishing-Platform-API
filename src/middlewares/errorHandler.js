@@ -1,51 +1,67 @@
+const AppError = require("../utils/AppError");
 const {
   handleCastErrorDB,
   handleDuplicateFieldsDB,
   handleValidationErrorDB,
 } = require("../utils/dbErrorHandlers");
 
-const errorHandler = (err, req, res, next) => {
-  err.statusCode ||= 500;
-  err.status ||= "error";
+const handleMulter = (err) => {
+  const messages = {
+    LIMIT_UNEXPECTED_FILE: "Unexpected upload field. Please check the field name.",
+    LIMIT_FILE_SIZE: "File is too large.",
+  };
+  return new AppError(messages[err.code] || err.message, 400);
+};
 
-  if (process.env.NODE_ENV === "development") {
-    return res.status(err.statusCode).json({
-      status: err.status,
-      message: err.message,
-      stack: err.stack,
+const parserErrors = new Map([
+  ["entity.parse.failed", [400, "Invalid JSON body."]],
+  ["request.size.invalid", [400, "Invalid request body size."]],
+  ["request.aborted", [400, "Request body was interrupted."]],
+  ["entity.too.large", [413, "JSON body is too large."]],
+  ["charset.unsupported", [415, "Unsupported JSON charset."]],
+  ["encoding.unsupported", [415, "Unsupported JSON content encoding."]],
+]);
+
+const errorHandler = (err, req, res, next) => {
+  const isProd = process.env.NODE_ENV === "production";
+  const hideInternalDetails = res.locals?.hideInternalErrorDetails;
+
+  // Keep password-reset failures generic in production.
+  if (hideInternalDetails && isProd) {
+    return res.status(500).json({
+      status: "error",
+      message: "Something went wrong!",
     });
   }
 
-  // Keep client-facing errors safe outside explicit development mode.
-  if (!res.locals?.hideInternalErrorDetails) {
-    let error = err;
-
-    // 1. Intercept MongoDB/Mongoose Invalid ObjectID
-    if (error.name === "CastError") {
-      error = handleCastErrorDB(error);
-    }
-    // 2. Intercept MongoDB Duplicate Key Error (Code 11000)
-    else if (error.code === 11000) {
-      error = handleDuplicateFieldsDB(error);
-    }
-    // 3. Intercept Mongoose Schema Validation Errors
-    else if (error.name === "ValidationError") {
-      error = handleValidationErrorDB(error);
-    }
-
-    if (error.isOperational) {
-      return res.status(error.statusCode).json({
-        status: error.status,
-        message: error.message,
-      });
-    }
-
-    console.error("ERROR: ", error);
+  let error = err;
+  if (!hideInternalDetails) {
+    if (err.name === "CastError") error = handleCastErrorDB(err);
+    else if (err.code === 11000) error = handleDuplicateFieldsDB(err);
+    else if (err.name === "ValidationError") error = handleValidationErrorDB(err);
+    else if (err.name === "MulterError") error = handleMulter(err);
   }
-  return res.status(500).json({
-    status: "error",
-    message: "Something went wrong!",
-  });
+
+  const parserError = !hideInternalDetails && parserErrors.get(err.type);
+  const knownParserError = parserError && err.statusCode === parserError[0];
+  const statusCode = hideInternalDetails
+    ? 500
+    : knownParserError
+      ? parserError[0]
+      : error.isOperational
+        ? error.statusCode || 500
+        : 500;
+  const message = knownParserError
+    ? (isProd ? parserError[1] : err.message)
+    : (error.isOperational || !isProd ? error.message : "Something went wrong!");
+  const body = {
+    status: statusCode >= 500 ? "error" : "fail",
+    message,
+  };
+  if (!isProd) body.stack = err.stack;
+  if (isProd && !error.isOperational && !knownParserError) console.error("ERROR: ", error);
+
+  return res.status(statusCode).json(body);
 };
 
 module.exports = errorHandler;

@@ -126,9 +126,9 @@ for (const [label, mode] of [
 
       assert.deepEqual(reply, {
         code: 500,
-        body: mode === "development"
-          ? { status: "error", message: internalError.message, stack: internalError.stack }
-          : { status: "error", message: "Something went wrong!" },
+        body: mode === "production"
+          ? { status: "error", message: "Something went wrong!" }
+          : { status: "error", message: internalError.message, stack: internalError.stack },
       });
       assert.equal(log.mock.callCount(), 0);
       assert.equal(send.mock.callCount(), stage === "email" ? 1 : 0);
