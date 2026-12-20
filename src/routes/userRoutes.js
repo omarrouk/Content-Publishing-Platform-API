@@ -203,6 +203,7 @@ router.post(
  *             example:
  *               status: success
  *               message: user logged in successfully
+ *               token: "<session-token>"
  *               user:
  *                 _id: 66a1f0d8a2c6d5d8f1e9a111
  *                 username: john_doe
@@ -284,6 +285,18 @@ router.post("/login", validate(authSchema.loginSchema), authController.login);
  *             example:
  *               status: success
  *               message: logged out successfully
+ *               user:
+ *                 _id: 66a1f0d8a2c6d5d8f1e9a111
+ *                 username: john_doe
+ *                 email: john@example.com
+ *                 firstName: John
+ *                 lastName: Doe
+ *                 profilePhoto: uploads/12344322-2323.jpg
+ *                 role: USER
+ *                 loggedOutAt: 2026-08-01T10:05:00.000Z
+ *                 createdAt: 2026-08-01T10:00:00.000Z
+ *                 deletedAt: null
+ *                 __v: 0
  *       401:
  *         description: Missing or invalid token
  *         content:
@@ -1091,6 +1104,18 @@ router.patch(
  *             example:
  *               status: success
  *               message: user deleted successfully
+ *               user:
+ *                 _id: 66a1f0d8a2c6d5d8f1e9a111
+ *                 username: john_doe
+ *                 email: john@example.com
+ *                 firstName: John
+ *                 lastName: Doe
+ *                 profilePhoto: uploads/12344322-2323.jpg
+ *                 role: USER
+ *                 loggedOutAt: null
+ *                 createdAt: 2026-08-01T10:00:00.000Z
+ *                 deletedAt: 2026-08-01T10:10:00.000Z
+ *                 __v: 0
  *       400:
  *         description: Invalid user id.
  *         content:
