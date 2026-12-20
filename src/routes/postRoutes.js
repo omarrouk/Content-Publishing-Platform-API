@@ -49,7 +49,6 @@ const router = Router();
  *                   publisher:
  *                     _id: 66a1f0d8a2c6d5d8f1e9a111
  *                     username: johndoe
- *                     email: john@example.com
  *                     firstName: John
  *                     lastName: Doe
  *                   text: Hello world
@@ -313,7 +312,6 @@ router.post(
  *                   publisher:
  *                     _id: 66a1f0d8a2c6d5d8f1e9a111
  *                     username: johndoe
- *                     email: john@example.com
  *                     firstName: John
  *                     lastName: Doe
  *                   text: Hello world
@@ -463,12 +461,7 @@ router.delete(
  *               message: edits are applied successfully
  *               post:
  *                 _id: 66a1f0d8a2c6d5d8f1e9a333
- *                 publisher:
- *                   _id: 66a1f0d8a2c6d5d8f1e9a111
- *                   username: johndoe
- *                   email: john@example.com
- *                   firstName: John
- *                   lastName: Doe
+ *                 publisher: 66a1f0d8a2c6d5d8f1e9a111
  *                 text: Hello world
  *                 photos:
  *                   - uploads/photo1.jpg

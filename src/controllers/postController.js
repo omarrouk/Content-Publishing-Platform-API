@@ -6,6 +6,8 @@ const Comment = require("../models/commentModel");
 const AppError = require("../utils/AppError");
 const { withUploadedImages } = require("../utils/imageUploads");
 
+const PUBLIC_PUBLISHER_FIELDS = "_id username firstName lastName";
+
 exports.getRandomUsersPosts = async (req, res, next) => {
   try {
     const { page = 1, limit = 10, newestFirst = false } = req.validatedQuery;
@@ -14,7 +16,7 @@ exports.getRandomUsersPosts = async (req, res, next) => {
       .sort(newestFirst ? { createdAt: -1 } : null)
       .skip((page - 1) * limit)
       .limit(limit)
-      .populate("publisher", "username email firstName lastName");
+      .populate("publisher", PUBLIC_PUBLISHER_FIELDS);
 
     if (!newestFirst) {
       posts = lodash.shuffle(posts);
@@ -72,7 +74,7 @@ exports.getMyFollowingsPosts = async (req, res, next) => {
       .sort({ createdAt: newestFirst ? -1 : 1, _id: newestFirst ? -1 : 1 })
       .skip((page - 1) * limit)
       .limit(limit)
-      .populate("publisher", "username email firstName lastName");
+      .populate("publisher", PUBLIC_PUBLISHER_FIELDS);
 
     res.status(200).json({
       status: "success",
