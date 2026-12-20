@@ -995,6 +995,7 @@ router.use(auth.restrictTo("ADMIN"));
  *               newRole:
  *                 type: string
  *                 enum: [ADMIN, USER]
+ *                 description: Surrounding whitespace is removed and the value is converted to uppercase.
  *                 example: ADMIN
  *     responses:
  *       200:
@@ -1026,6 +1027,11 @@ router.use(auth.restrictTo("ADMIN"));
  *                 value:
  *                   status: fail
  *                   message: Provide a valid id
+ *               invalidUserIdFormatAndLength:
+ *                 summary: User id has invalid characters and length
+ *                 value:
+ *                   status: fail
+ *                   message: "Provide a valid id, Provide a valid id"
  *               invalidRole:
  *                 summary: Role is invalid
  *                 value:
@@ -1036,6 +1042,16 @@ router.use(auth.restrictTo("ADMIN"));
  *                 value:
  *                   status: fail
  *                   message: Role is required
+ *               emptyRole:
+ *                 summary: Role is empty or contains only whitespace
+ *                 value:
+ *                   status: fail
+ *                   message: 'Role must be either ADMIN or USER, "newRole" is not allowed to be empty'
+ *               invalidRoleType:
+ *                 summary: Role is not a string
+ *                 value:
+ *                   status: fail
+ *                   message: 'Role must be either ADMIN or USER, "newRole" must be a string'
  *               missingRequestBody:
  *                 summary: Request body is missing
  *                 value:
@@ -1056,6 +1072,21 @@ router.use(auth.restrictTo("ADMIN"));
  *                 value:
  *                   status: fail
  *                   message: jwt malformed
+ *               expiredToken:
+ *                 summary: Session token expired
+ *                 value:
+ *                   status: fail
+ *                   message: jwt expired
+ *               unavailableAccount:
+ *                 summary: Account no longer exists or is deleted
+ *                 value:
+ *                   status: fail
+ *                   message: user is no longer exists
+ *               loggedOutSession:
+ *                 summary: Session ended by logout
+ *                 value:
+ *                   status: fail
+ *                   message: login and try again
  *       403:
  *         description: Not allowed function
  *         content:

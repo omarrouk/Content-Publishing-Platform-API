@@ -177,7 +177,9 @@ exports.updateUserRole = async (req, res, next) => {
     const userId = req.params?.id;
     if (!userId) throw new AppError("provide a valid user id", 400);
 
-    const userRole = req.body?.newRole.toUpperCase();
+    const requestedRole = req.body?.newRole;
+    const userRole =
+      typeof requestedRole === "string" ? requestedRole.toUpperCase() : undefined;
     if (!userRole || !["ADMIN", "USER"].includes(userRole))
       throw new AppError("provide a valid user role", 400);
 
