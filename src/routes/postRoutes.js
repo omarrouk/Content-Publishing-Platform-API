@@ -22,18 +22,27 @@ const router = Router();
  *         required: false
  *         schema:
  *           type: integer
+ *           minimum: 1
+ *           default: 1
  *           example: 1
  *       - in: query
  *         name: limit
  *         required: false
  *         schema:
  *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 10
  *           example: 10
  *       - in: query
  *         name: newestFirst
  *         required: false
+ *         description: >-
+ *           When true, sorts newest first by creation time, then by descending post ID for ties.
+ *           When false, shuffles the results within the selected page.
  *         schema:
  *           type: boolean
+ *           default: false
  *           example: true
  *     responses:
  *       200:
@@ -58,7 +67,7 @@ const router = Router();
  *                   editedAt: null
  *                   deletedAt: null
  *       400:
- *         description: Invalid pagination query
+ *         description: Invalid pagination query. Multiple validation messages are separated by commas.
  *         content:
  *           application/json:
  *             examples:
@@ -67,11 +76,36 @@ const router = Router();
  *                 value:
  *                   status: fail
  *                   message: Page must be a number
+ *               nonIntegerPage:
+ *                 value:
+ *                   status: fail
+ *                   message: Page must be an integer
+ *               pageTooSmall:
+ *                 value:
+ *                   status: fail
+ *                   message: Page must be at least 1
  *               invalidLimit:
  *                 summary: Limit is invalid
  *                 value:
  *                   status: fail
  *                   message: Limit must be a number
+ *               nonIntegerLimit:
+ *                 value:
+ *                   status: fail
+ *                   message: Limit must be an integer
+ *               limitTooSmall:
+ *                 value:
+ *                   status: fail
+ *                   message: Limit must be at least 1
+ *               limitTooLarge:
+ *                 value:
+ *                   status: fail
+ *                   message: Limit must be at most 100
+ *               invalidNewestFirst:
+ *                 summary: The sort option is not a boolean
+ *                 value:
+ *                   status: fail
+ *                   message: Newest First must be a boolean
  */
 router.get(
   "/",

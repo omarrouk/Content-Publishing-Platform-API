@@ -13,7 +13,7 @@ exports.getRandomUsersPosts = async (req, res, next) => {
     const { page = 1, limit = 10, newestFirst = false } = req.validatedQuery;
     //TODO get number of likes, number of comments, and comments with the post
     let posts = await Post.find()
-      .sort(newestFirst ? { createdAt: -1 } : null)
+      .sort(newestFirst ? { createdAt: -1, _id: -1 } : null)
       .skip((page - 1) * limit)
       .limit(limit)
       .populate("publisher", PUBLIC_PUBLISHER_FIELDS);
