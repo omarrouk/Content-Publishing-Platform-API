@@ -20,6 +20,36 @@ const router = Router();
  *     requestBody:
  *       required: true
  *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - username
+ *               - email
+ *               - password
+ *               - firstName
+ *               - lastName
+ *             properties:
+ *               username:
+ *                 type: string
+ *                 description: >-
+ *                   Trimmed and converted to lowercase. After trimming, use 1 to 30 characters.
+ *                   The stored username allows only English letters, numbers, and underscores.
+ *                 example: john_doe
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: john@example.com
+ *               password:
+ *                 type: string
+ *                 format: password
+ *                 example: Str0ngP@ssword!
+ *               firstName:
+ *                 type: string
+ *                 example: John
+ *               lastName:
+ *                 type: string
+ *                 example: Doe
  *         multipart/form-data:
  *           schema:
  *             type: object
@@ -32,6 +62,9 @@ const router = Router();
  *             properties:
  *               username:
  *                 type: string
+ *                 description: >-
+ *                   Trimmed and converted to lowercase. After trimming, use 1 to 30 characters.
+ *                   The stored username allows only English letters, numbers, and underscores.
  *                 example: john_doe
  *               email:
  *                 type: string
@@ -88,6 +121,31 @@ const router = Router();
  *                 message:
  *                   type: string
  *             examples:
+ *               invalidUsernameCharacters:
+ *                 summary: Username uses unsupported characters
+ *                 value:
+ *                   status: fail
+ *                   message: Invalid input data. Username can only contain letters, numbers, and underscores
+ *               blankUsername:
+ *                 summary: Username is empty after trimming
+ *                 value:
+ *                   status: fail
+ *                   message: Username is required
+ *               usernameTooLong:
+ *                 summary: Username exceeds 30 characters after trimming
+ *                 value:
+ *                   status: fail
+ *                   message: Username must not exceed 30 characters
+ *               invalidUsernameType:
+ *                 summary: The JSON username is not a string
+ *                 value:
+ *                   status: fail
+ *                   message: Username must be a string
+ *               missingUsername:
+ *                 summary: Username is omitted
+ *                 value:
+ *                   status: fail
+ *                   message: Username is required
  *               missingRequiredFields:
  *                 summary: Required signup fields are missing
  *                 value:
@@ -526,12 +584,37 @@ router.use(auth.protect);
  *     requestBody:
  *       required: false
  *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               username:
+ *                 type: string
+ *                 description: >-
+ *                   Trimmed and converted to lowercase. After trimming, use 1 to 30 characters.
+ *                   The stored username allows only English letters, numbers, and underscores.
+ *                   Omit this field to leave the username unchanged.
+ *                 example: john_doe_updated
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: john.updated@example.com
+ *               firstName:
+ *                 type: string
+ *                 example: Johnny
+ *               lastName:
+ *                 type: string
+ *                 example: Doe
  *         multipart/form-data:
  *           schema:
  *             type: object
  *             properties:
  *               username:
  *                 type: string
+ *                 description: >-
+ *                   Trimmed and converted to lowercase. After trimming, use 1 to 30 characters.
+ *                   The stored username allows only English letters, numbers, and underscores.
+ *                   Omit this field to leave the username unchanged.
  *                 example: john_doe_updated
  *               email:
  *                 type: string
@@ -583,6 +666,26 @@ router.use(auth.protect);
  *                 message:
  *                   type: string
  *             examples:
+ *               invalidUsernameCharacters:
+ *                 summary: Username uses unsupported characters
+ *                 value:
+ *                   status: fail
+ *                   message: Invalid input data. Username can only contain letters, numbers, and underscores
+ *               blankUsername:
+ *                 summary: Username is empty after trimming
+ *                 value:
+ *                   status: fail
+ *                   message: Username is required
+ *               usernameTooLong:
+ *                 summary: Username exceeds 30 characters after trimming
+ *                 value:
+ *                   status: fail
+ *                   message: Username must not exceed 30 characters
+ *               invalidUsernameType:
+ *                 summary: The JSON username is not a string
+ *                 value:
+ *                   status: fail
+ *                   message: Username must be a string
  *               missingUpdateFields:
  *                 summary: No fields were provided
  *                 value:

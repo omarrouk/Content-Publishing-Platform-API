@@ -1,20 +1,18 @@
 const mongoose = require("mongoose");
 const validator = require("validator");
 const bcrypt = require("bcryptjs");
+const usernamePolicy = require("../utils/usernamePolicy");
 
 const userSchema = new mongoose.Schema({
   username: {
     type: String,
     required: true,
-    minlength: 1,
-    maxlength: 30,
+    minlength: usernamePolicy.minLength,
+    maxlength: usernamePolicy.maxLength,
     unique: true,
     trim: true,
     lowercase: true,
-    match: [
-      /^[a-z0-9_]+$/,
-      "Username can only contain letters, numbers, and underscores",
-    ],
+    match: [usernamePolicy.pattern, usernamePolicy.invalidCharacters],
   },
   email: {
     type: String,

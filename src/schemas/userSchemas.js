@@ -4,10 +4,11 @@ const {
   passwordSchema,
   emailSchema,
   stringFieldSchema,
+  usernameSchema,
 } = require("./common");
 
 const updateProfileSchema = Joi.object({
-  username: stringFieldSchema("Username", { min: 1, max: 30 }),
+  username: usernameSchema,
   email: emailSchema.optional(),
   firstName: stringFieldSchema("First name", { min: 3, max: 50 }),
   lastName: stringFieldSchema("Last name", { min: 3, max: 50 }),

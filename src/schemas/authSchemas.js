@@ -1,8 +1,14 @@
 const Joi = require("joi");
-const { passwordSchema, emailSchema, stringFieldSchema, requiredBody } = require("./common");
+const {
+  passwordSchema,
+  emailSchema,
+  stringFieldSchema,
+  usernameSchema,
+  requiredBody,
+} = require("./common");
 
 const signupSchema = requiredBody({
-  username: stringFieldSchema("Username", { min: 1, max: 30, required: true }),
+  username: usernameSchema.required(),
   email: emailSchema,
   password: passwordSchema,
   firstName: stringFieldSchema("First name", {

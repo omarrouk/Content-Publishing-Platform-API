@@ -1,4 +1,5 @@
 const Joi = require("joi");
+const usernamePolicy = require("../utils/usernamePolicy");
 
 const objectIdSchema = Joi.string().hex().length(24).required().messages({
   "string.hex": "Provide a valid id",
@@ -39,6 +40,14 @@ const stringFieldSchema = (label, { min, max, required = false } = {}) => {
   });
 };
 
+const usernameSchema = stringFieldSchema("Username", {
+  min: usernamePolicy.minLength,
+  max: usernamePolicy.maxLength,
+})
+  .custom((value) => value.toLowerCase())
+  .pattern(usernamePolicy.pattern)
+  .messages({ "string.pattern.base": `Invalid input data. ${usernamePolicy.invalidCharacters}` });
+
 const requiredBody = (fields) =>
   Joi.object(fields).required().messages({ "any.required": "Request body is required" });
 
@@ -48,4 +57,5 @@ module.exports = {
   passwordSchema,
   emailSchema,
   stringFieldSchema,
+  usernameSchema,
 };
