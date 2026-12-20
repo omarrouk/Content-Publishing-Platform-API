@@ -1,3 +1,4 @@
+const path = require("node:path");
 const swaggerJSDoc = require("swagger-jsdoc");
 
 const errorExample = (status, message) => ({ status, message });
@@ -44,6 +45,8 @@ const unsupportedJson = {
   },
 };
 
+const routesDir = path.resolve(__dirname, "../routes").split(path.sep).join("/");
+
 const options = {
   definition: {
     openapi: "3.0.3",
@@ -73,7 +76,7 @@ const options = {
     },
     security: [],
   },
-  apis: ["./src/routes/*.js"],
+  apis: [`${routesDir}/*.js`],
 };
 
 const swaggerSpec = swaggerJSDoc(options);
