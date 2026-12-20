@@ -10,11 +10,11 @@ function imageUpload(fileCount) {
   return multer({
     storage: multer.memoryStorage(),
     limits: {
-      fileSize: MAX_IMAGE_BYTES + 1, // Busboy rejects when the limit is reached.
+      fileSize: MAX_IMAGE_BYTES, // Multer limits are inclusive.
       files: fileCount,
       fields: MAX_TEXT_FIELDS,
       fieldNameSize: 100,
-      fieldSize: 1024 * 1024,
+      fieldSize: 1024 * 1024 - 1, // Keep the existing exclusive 1 MiB text bound.
       parts: fileCount + MAX_TEXT_FIELDS + 1,
     },
     fileFilter(_req, file, cb) {
