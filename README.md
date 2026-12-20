@@ -1,0 +1,57 @@
+# Content Publishing Platform API
+
+An Express and MongoDB API for publishing posts, following users, and interacting with their posts. The API also supports profile photos, likes, comments, and admin moderation.
+
+## Requirements
+
+- Node.js 20.19 or newer and npm
+- A MongoDB instance for running the API
+- A SendGrid account only if you want to send password-recovery email
+
+The main dependencies are Express for HTTP, Mongoose for data access, Joi for request validation, Multer and Sharp for image uploads, and Swagger UI for the API reference.
+
+## Run locally
+
+1. Install the locked dependencies from the project directory:
+
+   ```bash
+   npm ci
+   ```
+
+2. Create a local `.env` file. Set the variables for the features you want to use:
+
+   | Variable | Purpose |
+   | --- | --- |
+   | `MONGODB_URI` | MongoDB connection for the API. |
+   | `JWT_SECRET` | Signing secret for login sessions. |
+   | `SENDGRID_API_KEY` | Sends password-recovery email through SendGrid. |
+   | `PORT` | Overrides the HTTP port. |
+   | `NODE_ENV` | Controls which error details are shown. |
+
+   Keep `.env` out of Git.
+
+3. Start the development server:
+
+   ```bash
+   npm start
+   ```
+
+   This command uses Nodemon to restart the server when files change. Open `/api-docs` on the running server for endpoint parameters, request examples, and response examples. `/health` reports that the HTTP process is responding; it does not check MongoDB.
+
+## Using the API
+
+- `/api/v1/users` handles accounts, sessions, profile updates, and following.
+- `/api/v1/posts` handles the public and following feeds, posts, likes, and comments.
+- `/api/v1/comments` contains the admin comment deletion endpoint.
+
+For endpoints that require authentication, send the token returned by login in the `Authorization` header with the `Bearer` scheme.
+
+Image uploads use multipart form data. Posts accept up to four images; a profile accepts one image. JPEG, PNG, and WebP are supported. Uploaded and saved images are limited to 5 MiB each. The API serves saved images from `/uploads`.
+
+## Tests
+
+```bash
+npm test
+```
+
+This runs the Node.js test runner. The default test suite does not need a running MongoDB instance or SendGrid credentials.
