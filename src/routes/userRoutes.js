@@ -71,8 +71,6 @@ const router = Router();
  *                 profilePhoto: uploads/12344322-2323.jpg
  *                 role: USER
  *                 loggedOutAt: null
- *                 resetPasswordToken: null
- *                 resetPasswordTokenExpiredAt: null
  *                 createdAt: 2026-08-01T10:00:00.000Z
  *                 deletedAt: null
  *                 __v: 0
@@ -214,8 +212,6 @@ router.post(
  *                 profilePhoto: uploads/12344322-2323.jpg
  *                 role: USER
  *                 loggedOutAt: null
- *                 resetPasswordToken: null
- *                 resetPasswordTokenExpiredAt: null
  *                 createdAt: 2026-08-01T10:00:00.000Z
  *                 deletedAt: null
  *                 __v: 0
@@ -557,8 +553,6 @@ router.use(auth.protect);
  *                 profilePhoto: uploads/12344322-2323.jpg
  *                 role: USER
  *                 loggedOutAt: null
- *                 resetPasswordToken: null
- *                 resetPasswordTokenExpiredAt: null
  *                 createdAt: 2026-08-01T10:00:00.000Z
  *                 deletedAt: null
  *                 __v: 0
@@ -1006,8 +1000,6 @@ router.use(auth.restrictTo("ADMIN"));
  *                 profilePhoto: uploads/12344322-2323.jpg
  *                 role: ADMIN
  *                 loggedOutAt: null
- *                 resetPasswordToken: null
- *                 resetPasswordTokenExpiredAt: null
  *                 createdAt: 2026-08-01T10:00:00.000Z
  *                 deletedAt: null
  *                 __v: 0

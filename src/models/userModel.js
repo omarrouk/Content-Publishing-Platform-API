@@ -80,6 +80,14 @@ const userSchema = new mongoose.Schema({
   },
 });
 
+userSchema.set("toJSON", {
+  transform(_document, result) {
+    delete result.resetPasswordToken;
+    delete result.resetPasswordTokenExpiredAt;
+    return result;
+  },
+});
+
 userSchema.pre("save", async function () {
   try {
     if (!this.isModified("password")) return;
