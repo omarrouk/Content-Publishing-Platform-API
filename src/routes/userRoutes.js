@@ -50,6 +50,9 @@ const router = Router();
  *               profilePhoto:
  *                 type: string
  *                 format: binary
+ *                 description: >-
+ *                   One optional JPEG/JPG, PNG, or WebP. Input and saved image are limited to 5 MiB,
+ *                   8192 pixels on either axis, and 16 million pixels total. The saved image is a still image without source metadata.
  *     responses:
  *       200:
  *         description: User created successfully
@@ -128,7 +131,7 @@ const router = Router();
  *                   status: fail
  *                   message: Unexpected upload field. Please check the field name.
  *               fileTooLarge:
- *                 summary: An uploaded file reached the 5 MiB limit
+ *                 summary: An uploaded or re-encoded image exceeds 5 MiB
  *                 value:
  *                   status: fail
  *                   message: File is too large.
@@ -164,7 +167,7 @@ const router = Router();
  */
 router.post(
   "/signup",
-  multer.upload.single("profilePhoto"),
+  multer.uploadProfilePhoto,
   validate(authSchema.signupSchema),
   authController.signup,
 );
@@ -534,6 +537,9 @@ router.use(auth.protect);
  *               profilePhoto:
  *                 type: string
  *                 format: binary
+ *                 description: >-
+ *                   One optional JPEG/JPG, PNG, or WebP. Input and saved image are limited to 5 MiB,
+ *                   8192 pixels on either axis, and 16 million pixels total. The saved image is a still image without source metadata.
  *     responses:
  *       200:
  *         description: Profile updated successfully
@@ -601,7 +607,7 @@ router.use(auth.protect);
  *                   status: fail
  *                   message: Unexpected upload field. Please check the field name.
  *               fileTooLarge:
- *                 summary: An uploaded file reached the 5 MiB limit
+ *                 summary: An uploaded or re-encoded image exceeds 5 MiB
  *                 value:
  *                   status: fail
  *                   message: File is too large.
@@ -671,7 +677,7 @@ router.use(auth.protect);
  */
 router.patch(
   "/me",
-  multer.upload.single("profilePhoto"),
+  multer.uploadProfilePhoto,
   validate(userSchema.updateProfileSchema),
   userController.updateMyProfile,
 );

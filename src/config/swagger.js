@@ -19,6 +19,19 @@ const invalidRequestExamples = {
     value: errorExample("fail", "Request body was interrupted."),
   },
 };
+const uploadErrorMessages = {
+  invalidImage: "Invalid image or image exceeds the supported limits.",
+  tooManyImages: "Too many images in this upload.",
+  imageFilenameTooLong: "Image filename is too long.",
+  uploadFieldCount: "Too many text fields in this upload.",
+  uploadFieldKey: "Upload field name is too long.",
+  uploadFieldValue: "Upload text field is too large.",
+  uploadPartCount: "Too many multipart sections in this upload.",
+  uploadMissingFieldName: "Upload field name is required.",
+};
+const uploadErrorExamples = Object.fromEntries(
+  Object.entries(uploadErrorMessages).map(([key, message]) => [key, { value: errorExample("fail", message) }]),
+);
 const unsupportedJson = {
   description: "Unsupported JSON charset or content encoding.",
   content: {
@@ -81,6 +94,9 @@ for (const [path, operations] of Object.entries(swaggerSpec.paths)) {
       delete json.example;
     }
     Object.assign(examples, invalidRequestExamples);
+    if (operation.requestBody?.content?.["multipart/form-data"]) {
+      Object.assign(examples, uploadErrorExamples);
+    }
     responses[413] ??= { $ref: "#/components/responses/JsonBodyTooLarge" };
     responses[415] ??= { $ref: "#/components/responses/UnsupportedJson" };
     responses[500] ??= { $ref: "#/components/responses/UnexpectedServerError" };

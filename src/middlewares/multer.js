@@ -1,34 +1,31 @@
-const fs = require("node:fs");
 const multer = require("multer");
-const path = require("path");
 const AppError = require("../utils/AppError");
+const { imageTypeFor, UNSUPPORTED_IMAGE, MAX_IMAGE_BYTES } = require("../utils/imageUploads");
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const destination = "./uploads";
-    fs.mkdir(destination, { recursive: true }, (err) => {
-      if (err) return cb(err);
-      cb(null, destination);
-    });
-  },
-  filename: (req, file, cb) => {
-    const prefix = Date.now() + "-" + Math.round(Math.random() * 1000);
-    cb(null, (prefix + "-" + file.originalname).replaceAll(" ", "-"));
-  },
-});
+const MAX_POST_PHOTOS = 4;
+const MAX_TEXT_FIELDS = 8;
 
-const limits = { fileSize: 5 * 1024 * 1024 };
+// Keep the raw input in request-local memory, never in the public directory.
+function imageUpload(fileCount) {
+  return multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: MAX_IMAGE_BYTES + 1, // Busboy rejects when the limit is reached.
+      files: fileCount,
+      fields: MAX_TEXT_FIELDS,
+      fieldNameSize: 100,
+      fieldSize: 1024 * 1024,
+      parts: fileCount + MAX_TEXT_FIELDS + 1,
+    },
+    fileFilter(_req, file, cb) {
+      const type = imageTypeFor(file.originalname);
+      if (!type || file.mimetype !== type.mime) {
+        return cb(new AppError(UNSUPPORTED_IMAGE, 400));
+      }
+      cb(null, true);
+    },
+  });
+}
 
-const fileFilter = (req, file, cb) => {
-  const fileTypes = /jpeg|jpg|png|webp/;
-  const extname = fileTypes.test(path.extname(file.originalname).toLowerCase());
-  const mimetype = fileTypes.test(file.mimetype);
-
-  if (mimetype && extname) {
-    return cb(null, true);
-  } else {
-    cb(new AppError("Only images (jpeg, jpg, png, webp) are allowed!", 400));
-  }
-};
-
-exports.upload = multer({ storage, limits, fileFilter });
+exports.uploadPostPhotos = imageUpload(MAX_POST_PHOTOS).array("photos", MAX_POST_PHOTOS);
+exports.uploadProfilePhoto = imageUpload(1).single("profilePhoto");

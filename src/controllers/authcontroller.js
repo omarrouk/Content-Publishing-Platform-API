@@ -4,6 +4,7 @@ const User = require("../models/userModel");
 const jwtUtils = require("../utils/jwtUtils");
 const emailUtils = require("../utils/emailUtils");
 const AppError = require("../utils/AppError");
+const { withUploadedImages } = require("../utils/imageUploads");
 
 exports.signup = async (req, res, next) => {
   try {
@@ -21,16 +22,16 @@ exports.signup = async (req, res, next) => {
       throw new AppError("this username is already used by another user", 400);
     }
 
-    const profilePhoto = req.file ? req.file.path : null;
-
-    const user = await User.create({
-      username,
-      email,
-      password,
-      firstName,
-      lastName,
-      profilePhoto,
-    });
+    const user = await withUploadedImages(req.file ? [req.file] : [], ([profilePhoto]) =>
+      User.create({
+        username,
+        email,
+        password,
+        firstName,
+        lastName,
+        profilePhoto: profilePhoto ?? null,
+      }),
+    );
 
     const token = jwtUtils.signToken({ id: user._id });
 

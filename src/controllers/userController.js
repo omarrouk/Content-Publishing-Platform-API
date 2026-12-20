@@ -4,6 +4,7 @@ const User = require("../models/userModel");
 const Post = require("../models/postModel");
 const Follow = require("../models/followModel");
 const AppError = require("../utils/AppError");
+const { withUploadedImages } = require("../utils/imageUploads");
 
 exports.getUserById = async (req, res, next) => {
   try {
@@ -51,15 +52,12 @@ exports.updateMyProfile = async (req, res, next) => {
     if (req.body.lastName) {
       updates.lastName = req.body.lastName;
     }
-    if (req.file) {
-      updates.profilePhoto = req.file.path;
-    }
-
-    if (!Object.keys(updates).length)
+    if (!req.file && !Object.keys(updates).length)
       throw new AppError("Provide at least one field to update", 400);
 
-    const user = await User.findByIdAndUpdate(userId, updates, {
-      returnDocument: "after",
+    const user = await withUploadedImages(req.file ? [req.file] : [], ([profilePhoto]) => {
+      if (profilePhoto) updates.profilePhoto = profilePhoto;
+      return User.findByIdAndUpdate(userId, updates, { returnDocument: "after" });
     });
 
     res.status(200).json({

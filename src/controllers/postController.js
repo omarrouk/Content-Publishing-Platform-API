@@ -4,6 +4,7 @@ const Follow = require("../models/followModel");
 const Like = require("../models/likeModel");
 const Comment = require("../models/commentModel");
 const AppError = require("../utils/AppError");
+const { withUploadedImages } = require("../utils/imageUploads");
 
 exports.getRandomUsersPosts = async (req, res, next) => {
   try {
@@ -38,12 +39,9 @@ exports.createPost = async (req, res, next) => {
 
     const publisherId = req.user.id;
 
-    let photos;
-    if (req.files) {
-      photos = req.files.map((file) => file.path);
-    }
-
-    const post = await Post.create({ publisher: publisherId, text, photos });
+    const post = await withUploadedImages(req.files || [], (paths) =>
+      Post.create({ publisher: publisherId, text, photos: req.files ? paths : undefined }),
+    );
 
     res.status(201).json({
       status: "success",

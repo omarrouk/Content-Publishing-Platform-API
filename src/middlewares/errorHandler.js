@@ -9,6 +9,12 @@ const handleMulter = (err) => {
   const messages = {
     LIMIT_UNEXPECTED_FILE: "Unexpected upload field. Please check the field name.",
     LIMIT_FILE_SIZE: "File is too large.",
+    LIMIT_FILE_COUNT: "Too many images in this upload.",
+    LIMIT_FIELD_COUNT: "Too many text fields in this upload.",
+    LIMIT_FIELD_KEY: "Upload field name is too long.",
+    LIMIT_FIELD_VALUE: "Upload text field is too large.",
+    LIMIT_PART_COUNT: "Too many multipart sections in this upload.",
+    MISSING_FIELD_NAME: "Upload field name is required.",
   };
   return new AppError(messages[err.code] || err.message, 400);
 };

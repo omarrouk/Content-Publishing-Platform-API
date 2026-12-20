@@ -107,7 +107,11 @@ router.use(auth.protect);
  *                 example: This is my first post in the platform.
  *               photos:
  *                 type: array
- *                 description: Optional JPEG/JPG, PNG, or WebP images, up to 5 MiB (5,242,880 bytes) per file.
+ *                 maxItems: 4
+ *                 description: >-
+ *                   Up to four optional JPEG/JPG, PNG, or WebP images. Input and saved image are limited to
+ *                   5 MiB each, with at most 20 MiB of image input per post. Each image is limited to 8192
+ *                   pixels on either axis and 16 million pixels total. Saved images are still images without source metadata.
  *                 items:
  *                   type: string
  *                   format: binary
@@ -181,7 +185,7 @@ router.use(auth.protect);
  *                   status: fail
  *                   message: Unexpected upload field. Please check the field name.
  *               fileTooLarge:
- *                 summary: An uploaded file reached the 5 MiB limit
+ *                 summary: An uploaded or re-encoded image exceeds 5 MiB
  *                 value:
  *                   status: fail
  *                   message: File is too large.
@@ -261,7 +265,7 @@ router.use(auth.protect);
  */
 router.post(
   "/",
-  multer.upload.array("photos"),
+  multer.uploadPostPhotos,
   validate(postSchema.createPostSchema),
   postController.createPost,
 );
