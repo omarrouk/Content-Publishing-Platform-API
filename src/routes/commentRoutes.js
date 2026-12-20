@@ -30,6 +30,15 @@ const router = Router();
  *             example:
  *               status: success
  *               message: comment deleted successfully
+ *               comment:
+ *                 _id: 66a1f0d8a2c6d5d8f1e9a777
+ *                 publisher: 66a1f0d8a2c6d5d8f1e9a111
+ *                 post: 66a1f0d8a2c6d5d8f1e9a333
+ *                 text: A comment for this example.
+ *                 createdAt: 2026-08-01T10:00:00.000Z
+ *                 editedAt: null
+ *                 deletedAt: 2026-08-01T10:10:00.000Z
+ *                 __v: 0
  *       400:
  *         description: Invalid comment id.
  *         content:
@@ -64,6 +73,21 @@ const router = Router();
  *                 value:
  *                   status: fail
  *                   message: jwt malformed
+ *               expiredToken:
+ *                 summary: Session token expired
+ *                 value:
+ *                   status: fail
+ *                   message: jwt expired
+ *               unavailableAccount:
+ *                 summary: Account no longer exists or is deleted
+ *                 value:
+ *                   status: fail
+ *                   message: user is no longer exists
+ *               loggedOutSession:
+ *                 summary: Session ended by logout
+ *                 value:
+ *                   status: fail
+ *                   message: login and try again
  */
 
 router.delete(
