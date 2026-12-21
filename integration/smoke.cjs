@@ -132,6 +132,9 @@ test("local API smoke", { timeout: 45_000 }, async (t) => {
       await t.test("Unicode post text length, photos and existing long text", () =>
         require("./postTextLength.cjs")({ request, spec, owner: resumed }),
       );
+      await t.test("feed query plans preserve visible page membership", () =>
+        require("./feedQueryPlans.cjs")({ request }),
+      );
       // Simulate loss of MongoDB after the HTTP server is already listening.
       await mongoose.disconnect();
       await expectReadiness(503);

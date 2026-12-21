@@ -37,6 +37,10 @@ const postSchema = new mongoose.Schema({
 
 postSchema.index({ photos: 1, deletedAt: 1 });
 postSchema.index({ publisher: 1, deletedAt: 1, createdAt: -1, _id: -1 }, { name: "profile_visible_post_order" });
+postSchema.index({ createdAt: -1, _id: -1 }, {
+  name: "visible_post_chronology",
+  partialFilterExpression: { deletedAt: null },
+});
 
 postSchema.pre(/^find/, function () {
   try {

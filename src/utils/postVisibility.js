@@ -41,7 +41,7 @@ function activeLikeCountStages() {
 function findVisiblePostPage({ publisherIds, sort, page, limit }) {
   const match = { deletedAt: null };
   if (publisherIds) match.publisher = { $in: publisherIds };
-  return Post.aggregate([
+  const query = Post.aggregate([
     { $match: match },
     ...(sort ? [{ $sort: sort }] : []),
     ...activePublisherStages(),
@@ -50,6 +50,10 @@ function findVisiblePostPage({ publisherIds, sort, page, limit }) {
     // Enrich only the selected page; counts must never change membership or order.
     ...activeLikeCountStages(),
   ]).read("primary");
+  // The public shuffled mode has always selected a natural-order page before shuffling.
+  // Do not let a chronological index silently change which posts reach that page.
+  if (!publisherIds && !sort) query.hint({ $natural: 1 });
+  return query;
 }
 
 async function findVisiblePostId(postId) {
