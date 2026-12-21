@@ -32,6 +32,8 @@ const commentSchema = new mongoose.Schema({
   },
 });
 
+commentSchema.index({ post: 1, deletedAt: 1, createdAt: -1, _id: -1 });
+
 commentSchema.pre(/^find/, function () {
   try {
     if (!this.getOptions().withDeleted) {

@@ -766,6 +766,98 @@ router
 /**
  * @swagger
  * /api/v1/posts/{id}/comments:
+ *   get:
+ *     tags: [Posts]
+ *     summary: List a post's comments (sign-in required)
+ *     description: >-
+ *       Shows active comments from active accounts, newest first. Comments with the same creation
+ *       time are ordered by descending comment ID. Pass nextCursor unchanged to read another page.
+ *       An active post without visible comments returns an empty list. Pages are not a snapshot.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string, example: '66a1f0d8a2c6d5d8f1e9a444' }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer, default: 10, minimum: 1, maximum: 100 }
+ *       - in: query
+ *         name: cursor
+ *         description: The nextCursor value from the previous page of this post's comments. Omit on the first page.
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: The requested page of visible comments. A null nextCursor means there is no next page.
+ *         headers:
+ *           Cache-Control:
+ *             schema: { type: string, example: no-store }
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [status, message, length, comments, nextCursor]
+ *               properties:
+ *                 status: { type: string, example: success }
+ *                 message: { type: string, example: comments fetched successfully }
+ *                 length: { type: integer, minimum: 0, maximum: 100, description: Number of comments in this page. }
+ *                 comments:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     required: [_id, text, createdAt, editedAt, publisher]
+ *                     properties:
+ *                       _id: { type: string, example: '66a1f0d8a2c6d5d8f1e9a555' }
+ *                       text: { type: string, example: Nice post! }
+ *                       createdAt: { type: string, format: date-time, example: '2026-08-01T10:00:00.000Z' }
+ *                       editedAt: { type: string, format: date-time, nullable: true }
+ *                       publisher:
+ *                         type: object
+ *                         properties:
+ *                           _id: { type: string, example: '66a1f0d8a2c6d5d8f1e9a111' }
+ *                           username: { type: string, example: johnsmith }
+ *                           firstName: { type: string, example: John }
+ *                           lastName: { type: string, example: Smith }
+ *                 nextCursor: { type: string, nullable: true, example: null }
+ *             example:
+ *               status: success
+ *               message: comments fetched successfully
+ *               length: 1
+ *               comments:
+ *                 - _id: '66a1f0d8a2c6d5d8f1e9a555'
+ *                   text: Nice post!
+ *                   createdAt: '2026-08-01T10:00:00.000Z'
+ *                   editedAt: null
+ *                   publisher: { _id: '66a1f0d8a2c6d5d8f1e9a111', username: johnsmith, firstName: John, lastName: Smith }
+ *               nextCursor: null
+ *       400:
+ *         description: Invalid post ID, cursor or limit.
+ *         content:
+ *           application/json:
+ *             examples:
+ *               invalidId:
+ *                 value: { status: fail, message: Provide a valid id }
+ *               invalidCursor:
+ *                 value: { status: fail, message: Provide a valid cursor }
+ *               invalidLimit:
+ *                 value: { status: fail, message: Limit must be at most 100 }
+ *       401:
+ *         description: Missing or invalid session.
+ *         content:
+ *           application/json:
+ *             examples:
+ *               missingToken:
+ *                 value: { status: fail, message: missed token. please login }
+ *               invalidToken:
+ *                 value: { status: fail, message: jwt malformed }
+ *       404:
+ *         description: Post not found, deleted, or from an unavailable account.
+ *         content:
+ *           application/json:
+ *             example: { status: fail, message: no post found with this id }
+ *       500:
+ *         $ref: '#/components/responses/UnexpectedServerError'
  *   post:
  *     tags:
  *       - Posts
@@ -860,6 +952,7 @@ router
  */
 router
   .route("/:id/comments")
+  .get(validate(commentSchema.listCommentsSchema), postController.listComments)
   .post(validate(commentSchema.addCommentSchema), postController.addComment);
 
 /**

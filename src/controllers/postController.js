@@ -1,4 +1,5 @@
 const lodash = require("lodash");
+const { Types } = require("mongoose");
 const Post = require("../models/postModel");
 const Follow = require("../models/followModel");
 const Like = require("../models/likeModel");
@@ -180,6 +181,48 @@ exports.removeLike = async (req, res, next) => {
     const pair = await likePairFor(req);
     await Like.deleteOne(pair);
     res.status(200).json({ status: "success", message: "like removed successfully", like: null });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.listComments = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { cursor, limit } = req.validatedQuery;
+    const criteria = { deletedAt: null };
+    if (cursor) {
+      criteria.$or = [
+        { createdAt: { $lt: cursor.createdAt } },
+        { createdAt: cursor.createdAt, _id: { $lt: new Types.ObjectId(cursor.id) } },
+      ];
+    }
+
+    const [post] = await Post.aggregate([
+      { $match: { _id: new Types.ObjectId(id), deletedAt: null } },
+      ...postVisibility.activePublisherStages({ _id: 1 }),
+      { $lookup: {
+        from: Comment.collection.name,
+        localField: "_id",
+        foreignField: "post",
+        pipeline: [
+          { $match: criteria },
+          { $sort: { createdAt: -1, _id: -1 } },
+          ...postVisibility.activePublisherStages(),
+          { $limit: limit + 1 },
+          { $project: { _id: 1, text: 1, createdAt: 1, editedAt: 1, publisher: 1 } },
+        ],
+        as: "comments",
+      } },
+      { $project: { comments: 1 } },
+    ]).read("primary");
+    if (!post) throw new AppError("no post found with this id", 404);
+    const comments = post.comments.slice(0, limit);
+    const last = comments.at(-1);
+    const nextCursor = post.comments.length > limit ? `${last.createdAt.toISOString()}_${last._id}` : null;
+    res.set("Cache-Control", "no-store").status(200).json({
+      status: "success", message: "comments fetched successfully", length: comments.length, comments, nextCursor,
+    });
   } catch (error) {
     next(error);
   }
