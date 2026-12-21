@@ -42,7 +42,6 @@ exports.signup = async (req, res, next) => {
     res.status(200).json({
       status: "success",
       message: "user created successfully",
-      //TODO remove token
       token,
       user,
     });
@@ -77,7 +76,6 @@ exports.login = async (req, res, next) => {
     res.status(200).json({
       status: "success",
       message: "user logged in successfully",
-      //TODO remove token
       token,
       user,
     });
@@ -101,7 +99,6 @@ exports.logout = async (req, res, next) => {
     res.status(200).json({
       status: "success",
       message: "logged out successfully",
-      //TODO remove user
       user,
     });
   } catch (error) {
