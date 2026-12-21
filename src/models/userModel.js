@@ -3,6 +3,16 @@ const validator = require("validator");
 const bcrypt = require("bcryptjs");
 const usernamePolicy = require("../utils/usernamePolicy");
 
+const pendingEmailChangeSchema = new mongoose.Schema({
+  requestId: { type: mongoose.Schema.Types.ObjectId, required: true },
+  newEmail: { type: String, required: true },
+  expiresAt: { type: Date, required: true },
+  ready: { type: Boolean, required: true },
+  authorizedLogoutAt: { type: Date, default: null },
+  oldProof: { type: String, default: null },
+  newProof: { type: String, default: null },
+}, { _id: false });
+
 const userSchema = new mongoose.Schema({
   username: {
     type: String,
@@ -60,6 +70,7 @@ const userSchema = new mongoose.Schema({
     type: Date,
     default: null,
   },
+  pendingEmailChange: { type: pendingEmailChangeSchema, select: false },
   resetPasswordToken: {
     type: String,
     default: null,
@@ -80,6 +91,7 @@ const userSchema = new mongoose.Schema({
 
 userSchema.set("toJSON", {
   transform(_document, result) {
+    delete result.pendingEmailChange;
     delete result.resetPasswordToken;
     delete result.resetPasswordTokenExpiredAt;
     return result;

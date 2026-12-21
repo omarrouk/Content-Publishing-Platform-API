@@ -1,5 +1,6 @@
 const { Router } = require("express");
 const userController = require("../controllers/userController");
+const emailChangeController = require("../controllers/emailChangeController");
 const authController = require("../controllers/authcontroller");
 const multer = require("../middlewares/multer");
 const auth = require("../middlewares/auth");
@@ -595,6 +596,7 @@ router.use(auth.protect);
  *     tags:
  *       - Users
  *     summary: Update the authenticated user's profile
+ *     description: Change the account email using the dedicated email change request. Supplying email here rejects the whole update.
  *     security:
  *       - bearerAuth: []
  *     requestBody:
@@ -611,10 +613,6 @@ router.use(auth.protect);
  *                   The stored username allows only English letters, numbers, and underscores.
  *                   Omit this field to leave the username unchanged.
  *                 example: john_doe_updated
- *               email:
- *                 type: string
- *                 format: email
- *                 example: john.updated@example.com
  *               firstName:
  *                 type: string
  *                 example: Johnny
@@ -632,10 +630,6 @@ router.use(auth.protect);
  *                   The stored username allows only English letters, numbers, and underscores.
  *                   Omit this field to leave the username unchanged.
  *                 example: john_doe_updated
- *               email:
- *                 type: string
- *                 format: email
- *                 example: john.updated@example.com
  *               firstName:
  *                 type: string
  *                 example: Johnny
@@ -662,7 +656,7 @@ router.use(auth.protect);
  *               user:
  *                 _id: 66a1f0d8a2c6d5d8f1e9a111
  *                 username: john_doe_updated
- *                 email: john.updated@example.com
+ *                 email: john@example.com
  *                 firstName: Johnny
  *                 lastName: Doe
  *                 profilePhoto: uploads/12344322-2323.jpg
@@ -710,11 +704,11 @@ router.use(auth.protect);
  *                 value:
  *                   status: fail
  *                   message: Provide at least one field to update
- *               invalidEmail:
- *                 summary: Email is invalid
+ *               emailChangeRequired:
+ *                 summary: Email cannot be changed with profile fields
  *                 value:
  *                   status: fail
- *                   message: Email is not valid
+ *                   message: Use the email change request to update your email.
  *               invalidNameLength:
  *                 summary: First name is too short
  *                 value:
@@ -810,6 +804,157 @@ router.patch(
   validate(userSchema.updateProfileSchema),
   userController.updateMyProfile,
 );
+
+/**
+ * @swagger
+ * /api/v1/users/me/email-change:
+ *   post:
+ *     tags: [Users]
+ *     summary: Start a verified change to the account email
+ *     description: >-
+ *       Recheck the current password and request confirmation at the current and proposed email addresses.
+ *       A new request replaces any pending one. It expires after 15 minutes. The current address remains
+ *       active until both addresses have been confirmed. Acceptance does not guarantee inbox delivery.
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [currentPassword, newEmail]
+ *             properties:
+ *               currentPassword:
+ *                 type: string
+ *                 format: password
+ *               newEmail:
+ *                 type: string
+ *                 format: email
+ *                 example: new-address@example.com
+ *     responses:
+ *       202:
+ *         description: Confirmation requested at both addresses; the active email is unchanged.
+ *         content:
+ *           application/json:
+ *             example:
+ *               status: success
+ *               message: Confirm the change at both email addresses.
+ *       400:
+ *         description: Invalid request, unchanged address, or the pending request cannot be confirmed.
+ *         content:
+ *           application/json:
+ *             examples:
+ *               missingBody:
+ *                 value:
+ *                   status: fail
+ *                   message: Request body is required
+ *               malformedAddress:
+ *                 value:
+ *                   status: fail
+ *                   message: Email is not valid
+ *               sameAddress:
+ *                 value:
+ *                   status: fail
+ *                   message: Use a different email address.
+ *               invalidated:
+ *                 value:
+ *                   status: fail
+ *                   message: Email confirmation is invalid or has expired.
+ *       401:
+ *         description: Sign-in or a current password check is required.
+ *         content:
+ *           application/json:
+ *             examples:
+ *               currentPassword:
+ *                 value:
+ *                   status: fail
+ *                   message: Current password is incorrect or the session has changed.
+ *               missingAuth:
+ *                 value:
+ *                   status: fail
+ *                   message: missed token. please login
+ *       500:
+ *         description: The confirmation request could not be completed. The active email is unchanged.
+ *         content:
+ *           application/json:
+ *             example:
+ *               status: error
+ *               message: Something went wrong!
+ */
+router.post("/me/email-change", validate(userSchema.requestEmailChangeSchema), emailChangeController.requestChange);
+
+/**
+ * @swagger
+ * /api/v1/users/me/email-change/confirm:
+ *   post:
+ *     tags: [Users]
+ *     summary: Confirm one address for a pending email change
+ *     description: >-
+ *       Submit one confirmation value at a time while signed in. Both addresses must be confirmed before
+ *       the account email changes. Signing out or changing the password invalidates the pending change.
+ *       When the change completes, previously issued password reset values are no longer usable.
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [confirmation]
+ *             properties:
+ *               confirmation:
+ *                 type: string
+ *                 description: The confirmation value from one of the two emails.
+ *                 example: PASTE_CONFIRMATION_VALUE_HERE
+ *     responses:
+ *       200:
+ *         description: One address confirmed, or both confirmed and the email changed.
+ *         content:
+ *           application/json:
+ *             examples:
+ *               waitingForOther:
+ *                 value:
+ *                   status: success
+ *                   message: Email confirmed. Confirm the other address to finish.
+ *               changed:
+ *                 value:
+ *                   status: success
+ *                   message: Email address changed.
+ *       400:
+ *         description: Missing, invalid, expired, or already used confirmation.
+ *         content:
+ *           application/json:
+ *             examples:
+ *               missingBody:
+ *                 value:
+ *                   status: fail
+ *                   message: Request body is required
+ *               missing:
+ *                 value:
+ *                   status: fail
+ *                   message: Email confirmation is required.
+ *               invalidated:
+ *                 value:
+ *                   status: fail
+ *                   message: Email confirmation is invalid or has expired.
+ *       401:
+ *         description: Sign-in is required.
+ *         content:
+ *           application/json:
+ *             example:
+ *               status: fail
+ *               message: missed token. please login
+ *       409:
+ *         description: The verified email is unavailable; the active email is unchanged.
+ *         content:
+ *           application/json:
+ *             example:
+ *               status: fail
+ *               message: Email address is unavailable.
+ */
+router.post("/me/email-change/confirm", validate(userSchema.confirmEmailChangeSchema), emailChangeController.confirmChange);
 
 /**
  * @swagger

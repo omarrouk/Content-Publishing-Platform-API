@@ -118,6 +118,8 @@ exports.forgotMyPassword = async (req, res, next) => {
     const user = await User.findOne({ email });
     if (user) {
       const resetToken = crypto.randomBytes(32).toString("hex");
+      // An in-flight recovery for a previous email must not create new recovery state after cutover.
+      user.$where = { email, deletedAt: null };
       const resetHashToken = crypto
         .createHash("sha256")
         .update(resetToken)
@@ -125,9 +127,15 @@ exports.forgotMyPassword = async (req, res, next) => {
 
       user.resetPasswordToken = resetHashToken;
       user.resetPasswordTokenExpiredAt = Date.now() + 10 * 60 * 1000;
-      await user.save();
+      let saved = false;
+      try {
+        await user.save();
+        saved = true;
+      } catch (error) {
+        if (!(error instanceof MongooseError.DocumentNotFoundError)) throw error;
+      }
 
-      await emailUtils.sendEmail({
+      if (saved) await emailUtils.sendEmail({
         to: user.email,
         subject: "Reset Password - Content Publishing Platform",
         text: [

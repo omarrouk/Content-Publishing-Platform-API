@@ -43,9 +43,6 @@ exports.updateMyProfile = async (req, res, next) => {
     if (req.body.username) {
       updates.username = req.body.username;
     }
-    if (req.body.email) {
-      updates.email = req.body.email;
-    }
     if (req.body.firstName) {
       updates.firstName = req.body.firstName;
     }

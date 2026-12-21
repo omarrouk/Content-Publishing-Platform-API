@@ -5,7 +5,7 @@ if (process.env.SENDGRID_API_KEY) {
   sgMail.setApiKey(process.env.SENDGRID_API_KEY);
 }
 
-exports.sendEmail = async (emailObj) => {
+exports.sendEmail = async (emailObj, { accountEmailChange = false } = {}) => {
   try {
     if (!process.env.SENDGRID_API_KEY) {
       throw new AppError("SendGrid API key is not configured", 500);
@@ -21,7 +21,9 @@ exports.sendEmail = async (emailObj) => {
     await sgMail.send(msg);
   } catch (error) {
     if (error.response) {
-      console.error("PASSWORD_RECOVERY_MAIL_PROVIDER_FAILED");
+      console.error(accountEmailChange
+        ? "ACCOUNT_EMAIL_CHANGE_MAIL_PROVIDER_FAILED"
+        : "PASSWORD_RECOVERY_MAIL_PROVIDER_FAILED");
     }
 
     if (error.isOperational) {
