@@ -4,7 +4,7 @@ const User = require("../models/userModel");
 const Post = require("../models/postModel");
 const Follow = require("../models/followModel");
 const AppError = require("../utils/AppError");
-const { withUploadedImages } = require("../utils/imageUploads");
+const { withUploadedImages, removeUnusedProfilePhoto } = require("../utils/imageUploads");
 
 exports.getUserById = async (req, res, next) => {
   try {
@@ -55,10 +55,34 @@ exports.updateMyProfile = async (req, res, next) => {
     if (!req.file && !Object.keys(updates).length)
       throw new AppError("Provide at least one field to update", 400);
 
-    const user = await withUploadedImages(req.file ? [req.file] : [], ([profilePhoto]) => {
-      if (profilePhoto) updates.profilePhoto = profilePhoto;
-      return User.findByIdAndUpdate(userId, updates, { returnDocument: "after" });
+    let oldPhoto;
+    let replacementContended = false;
+    const user = await withUploadedImages(req.file ? [req.file] : [], async ([profilePhoto]) => {
+      if (!profilePhoto) {
+        return User.findByIdAndUpdate(userId, updates, { returnDocument: "after" });
+      }
+      updates.profilePhoto = profilePhoto;
+
+      // Replace the exact photo read here; a concurrent replacement can move that pointer.
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const current = await User.findById(userId).select("profilePhoto").read("primary");
+        if (!current) return null;
+        const previous = current.profilePhoto ?? null;
+        const updated = await User.findOneAndUpdate(
+          { _id: userId, profilePhoto: previous },
+          updates,
+          { returnDocument: "after", writeConcern: { w: "majority" } },
+        );
+        if (updated) {
+          oldPhoto = previous;
+          return updated;
+        }
+      }
+      replacementContended = true;
+      return null; // No write matched, so the upload helper can remove this request's new file.
     });
+    if (replacementContended) throw new AppError("Something went wrong!", 500);
+    if (user && oldPhoto && oldPhoto !== user.profilePhoto) await removeUnusedProfilePhoto(oldPhoto);
 
     res.status(200).json({
       status: "success",

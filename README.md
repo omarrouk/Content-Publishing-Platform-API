@@ -50,6 +50,8 @@ Image uploads use multipart form data. Posts accept up to four images; a profile
 
 A post image's link returns `404` if only soft-deleted posts reference it. The file stays on disk and becomes available again if a post referencing it is restored. A live post or active profile that shares the image keeps it available. Active images and ordinary stored files keep the same URLs; cached responses must be revalidated. The API cannot recall copies that were already downloaded.
 
+Replacing a profile photo keeps the same upload URL format. After a confirmed change, the API removes the previous file if no user or post references it. An unconfirmed change, a shared file, or a cleanup failure leaves the previous file in place. Updating other profile fields does not change the photo.
+
 `GET` returns the file contents. `HEAD` reports the same availability without a body. If the server cannot check visibility in MongoDB, image requests return `503` temporarily without any image data.
 
 ## Tests

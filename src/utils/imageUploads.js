@@ -4,6 +4,8 @@ const path = require("node:path");
 const mongoose = require("mongoose");
 const sharp = require("sharp");
 const AppError = require("./AppError");
+const Post = require("../models/postModel");
+const User = require("../models/userModel");
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGE_PIXELS = 16_000_000;
@@ -120,4 +122,36 @@ async function withUploadedImages(files, writeRecord) {
   }
 }
 
-module.exports = { imageTypeFor, UNSUPPORTED_IMAGE, MAX_IMAGE_BYTES, withUploadedImages };
+async function removeUnusedProfilePhoto(storedPath) {
+  // Only unlink ordinary files with the naming format used by this uploader.
+  const match = /^uploads[\\/](\d{13}-(\d{1,4})-[^\\/\0]+)$/.exec(storedPath);
+  if (!match || Number(match[2]) > 1000 || !imageTypeFor(match[1])) return;
+
+  const filename = path.join(publicDir, match[1]);
+  const keys = [path.posix.join(publicDir, match[1]), path.win32.join(publicDir, match[1])];
+  await cleanup(async () => {
+    try {
+      const candidate = await fs.lstat(filename);
+      if (!candidate.isFile()) return;
+
+      const { db, readyState } = mongoose.connection;
+      if (readyState !== 1 || !db) throw new Error("Photo references unavailable");
+      const options = { projection: { _id: 1 }, readPreference: "primary", timeoutMS: 750 };
+      // Retain references from soft-deleted records too, since they can be restored.
+      const [user, post] = await Promise.all([
+        db.collection(User.collection.name).findOne({ profilePhoto: { $in: keys } }, options),
+        db.collection(Post.collection.name).findOne({ photos: { $in: keys } }, options),
+      ]);
+      if (user || post) return;
+
+      // Upload paths aren't reassigned by the API. Skip if the storage entry changed meanwhile.
+      const current = await fs.lstat(filename);
+      if (!current.isFile() || current.dev !== candidate.dev || current.ino !== candidate.ino) return;
+      await fs.unlink(filename);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }, "replaced profile photo");
+}
+
+module.exports = { imageTypeFor, UNSUPPORTED_IMAGE, MAX_IMAGE_BYTES, withUploadedImages, removeUnusedProfilePhoto };

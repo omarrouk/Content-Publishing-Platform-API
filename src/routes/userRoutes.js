@@ -632,6 +632,9 @@ router.use(auth.protect);
  *                 description: >-
  *                   One optional JPEG/JPG, PNG, or WebP. Input and saved image are limited to 5 MiB,
  *                   8192 pixels on either axis, and 16 million pixels total. The saved image is a still image without source metadata.
+ *                   On a confirmed replacement, the previous saved image is removed only if no user or post
+ *                   still references it. If the update is unconfirmed or cleanup cannot be completed safely,
+ *                   the previous file is kept. Omitting the photo does not change it.
  *     responses:
  *       200:
  *         description: Profile updated successfully
