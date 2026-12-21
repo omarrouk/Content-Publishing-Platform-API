@@ -30,13 +30,30 @@ The main dependencies are Express for HTTP, Mongoose for data access, Joi for re
 
    Keep `.env` out of Git.
 
-3. Start the development server:
+3. Build the API reference and start the development server:
 
    ```bash
+   npm run build:docs
    npm start
    ```
 
-   This command uses Nodemon to restart the server when files change. Open `/api-docs` on the running server for endpoint parameters, request examples, and response examples. `/health` reports that the HTTP process is responding; it does not check MongoDB.
+   `npm start` uses Nodemon to restart the server when files change. Open `/api-docs` on the running server for endpoint parameters, request examples, and response examples. After editing the API documentation, run `npm run build:docs` again and restart the server if needed. `/health` reports that the HTTP process is responding; it does not check MongoDB.
+
+## Build and run on Render
+
+For a Node web service, set the **Build Command** to:
+
+```bash
+npm ci --include=dev && npm run build:docs && npm prune --omit=dev
+```
+
+Set the **Start Command** to:
+
+```bash
+node server.js
+```
+
+The build creates `generated/openapi.json` before removing development dependencies. The server serves that file at `/api-docs`; it doesn't need the documentation generator at runtime. The file is not committed. Run generation on every build and keep the generated file with the server files. If the file is missing or invalid, startup fails with a command to regenerate it. Keep the existing environment variables configured for the service.
 
 ## Using the API
 
@@ -60,4 +77,4 @@ Replacing a profile photo keeps the same upload URL format. After a confirmed ch
 npm test
 ```
 
-This runs the Node.js test runner. The default test suite does not need a running MongoDB instance or SendGrid credentials.
+This regenerates the API reference, then runs the Node.js test runner. The default test suite does not need a running MongoDB instance or SendGrid credentials.
