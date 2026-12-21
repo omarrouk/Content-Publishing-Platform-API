@@ -500,7 +500,9 @@ router.post(
  *     tags:
  *       - Users
  *     summary: Reset a password with a token
- *     description: Send the reset token in the JSON body. A token supplied only in the request URL is not accepted.
+ *     description: >-
+ *       Send the reset token in the JSON body. A token supplied only in the request URL is not accepted.
+ *       The token can be used for only one successful reset.
  *     requestBody:
  *       required: true
  *       content:
@@ -558,7 +560,7 @@ router.post(
  *                   status: fail
  *                   message: Password must be at least 8 characters long
  *               invalidResetToken:
- *                 summary: Reset token is invalid
+ *                 summary: Reset token is invalid or no longer usable
  *                 value:
  *                   status: fail
  *                   message: reset token is invalid

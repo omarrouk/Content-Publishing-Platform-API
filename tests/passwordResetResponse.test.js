@@ -214,3 +214,67 @@ test("password reset accepts the credential only from the JSON body", async (t) 
   assert.equal(account.resetPasswordToken, null);
   assert.equal(account.resetPasswordTokenExpiredAt, null);
 });
+
+test("reset saves the password and consumes the expected recovery record together", async (t) => {
+  const { resetMyPassword } = require("../src/controllers/authcontroller");
+  const { Types } = require("mongoose");
+  const swagger = require("../src/config/swagger");
+  const resetOperation = swagger.paths["/api/v1/users/reset-password"].post;
+  const resetToken = "synthetic-conditional-save-fixture";
+  const newPassword = "SyntheticFixture2!";
+  const fingerprint = crypto.createHash("sha256").update(resetToken).digest("hex");
+  const expiresAt = new Date(Date.now() + 60_000);
+  const id = new Types.ObjectId();
+  const storedUser = {
+    _id: id,
+    username: "conditional_fixture",
+    email: "conditional-fixture@example.test",
+    firstName: "Fixture",
+    lastName: "Reader",
+    resetPasswordToken: fingerprint,
+    resetPasswordTokenExpiredAt: expiresAt,
+    deletedAt: null,
+  };
+  t.mock.method(User, "findOne", async () => User.hydrate(storedUser));
+  let matchedCount = 1;
+  const write = t.mock.method(User.collection, "updateOne", async (filter, update) => {
+    assert.ok(filter._id.equals(id));
+    assert.equal(filter.deletedAt, null);
+    assert.ok(filter.resetPasswordToken === fingerprint, "Write is missing the expected recovery value");
+    assert.deepEqual(filter.resetPasswordTokenExpiredAt, expiresAt);
+    assert.equal(update.$set.resetPasswordToken, null);
+    assert.equal(update.$set.resetPasswordTokenExpiredAt, null);
+    assert.ok(update.$set.loggedOutAt instanceof Date);
+    assert.ok(typeof update.$set.password === "string" && update.$set.password !== newPassword, "Password save hook did not run");
+    return { acknowledged: true, matchedCount, modifiedCount: matchedCount };
+  });
+  async function reset(password) {
+    const reply = {};
+    const req = { body: { resetToken, newPassword: password } };
+    const res = {
+      locals: {},
+      status(code) { reply.code = code; return this; },
+      json(body) { reply.body = body; return this; },
+    };
+    await resetMyPassword(req, res, (error) => errorHandler(error, req, res));
+    return reply;
+  }
+
+  const denied = await reset("alllowercase");
+  assert.equal(denied.code, 400);
+  assert.equal(write.mock.callCount(), 0, "Validation must run before writing");
+  assert.deepEqual(await reset(newPassword), {
+    code: 200,
+    body: resetOperation.responses[200].content["application/json"].example,
+  });
+  assert.equal(write.mock.callCount(), 1);
+
+  matchedCount = 0;
+  const missed = await reset(newPassword);
+  assert.equal(missed.code, 400);
+  const { stack, ...publicBody } = missed.body;
+  assert.deepEqual(publicBody, resetOperation.responses[400].content["application/json"].examples.invalidResetToken.value);
+  assert.equal(typeof stack, process.env.NODE_ENV === "production" ? "undefined" : "string");
+  assert.ok(!JSON.stringify(missed.body).includes(fingerprint), "Conditional no-match must not reveal the write filter");
+  assert.equal(write.mock.callCount(), 2, "A failed condition must not trigger a retry");
+});

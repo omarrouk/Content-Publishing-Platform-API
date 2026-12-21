@@ -1,5 +1,6 @@
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
+const { Error: MongooseError } = require("mongoose");
 const User = require("../models/userModel");
 const jwtUtils = require("../utils/jwtUtils");
 const emailUtils = require("../utils/emailUtils");
@@ -171,13 +172,29 @@ exports.resetMyPassword = async (req, res, next) => {
     if (!user || user.resetPasswordToken !== hashedResetToken)
       throw new AppError("reset token is invalid", 400);
 
-    if (user.resetPasswordTokenExpiredAt < Date.now() + 30 * 1000)
+    const expiresAt = user.resetPasswordTokenExpiredAt;
+    if (expiresAt < Date.now() + 30 * 1000)
       throw new AppError("expired password reset token", 400);
+
+    // Keep document validation and save hooks while making the write conditional.
+    user.$where = {
+      deletedAt: null,
+      resetPasswordToken: hashedResetToken,
+      resetPasswordTokenExpiredAt: expiresAt,
+    };
     user.password = newPassword;
     user.resetPasswordToken = null;
     user.resetPasswordTokenExpiredAt = null;
     user.loggedOutAt = Date.now();
-    await user.save();
+    try {
+      await user.save();
+    } catch (error) {
+      if (error instanceof MongooseError.DocumentNotFoundError) {
+        // The original error includes the write filter. Return only the public error.
+        throw new AppError("reset token is invalid", 400);
+      }
+      throw error;
+    }
 
     res.status(200).json({
       status: "success",
