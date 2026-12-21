@@ -115,7 +115,7 @@ npm test
 This regenerates the API reference, then runs the Node.js test runner. The default test suite does not need a running MongoDB instance or SendGrid credentials.
 
 
-The `Project checks` GitHub Actions workflow runs `npm test` in development and production on Node.js 22 for pushes to `coding` and pull requests targeting `coding`. Its jobs run on a standard hosted runner only while the repository is public. It does not deploy, use repository secrets, or run the MongoDB integration suite described below.
+The `Project checks` GitHub Actions workflow runs `npm test` in development and production on Node.js 22 for pushes to `main` and pull requests targeting `main`. Its jobs run on a standard hosted runner only while the repository is public. It does not deploy, use repository secrets, or run the MongoDB integration suite described below.
 
 ### Local integration smoke test
 

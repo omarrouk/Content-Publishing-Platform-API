@@ -2,9 +2,9 @@ name: Project checks
 
 on:
   push:
-    branches: [coding]
+    branches: [main]
   pull_request:
-    branches: [coding]
+    branches: [main]
 
 permissions:
   contents: read
