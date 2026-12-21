@@ -95,7 +95,7 @@ Read a post's comments with `GET /api/v1/posts/{id}/comments` after signing in. 
 
 Post text must be nonblank and at most 5000 UTF-16 code units after trimming leading and trailing whitespace, for both creation and edits. A simple emoji such as 😀 counts as two units. Longer text is rejected with `400`, never cut off. Existing text is not changed. Multipart request and image limits are separate and unchanged.
 
-Image uploads use multipart form data. Posts accept up to four images; a profile accepts one image. JPEG, PNG, and WebP are supported. Uploaded and saved images are limited to 5 MiB each. The API serves saved images from `/uploads`.
+Image uploads use multipart form data. Posts accept up to four images; a profile accepts one image. JPEG, PNG, and WebP are supported. Uploaded and saved images are limited to 5 MiB each. The API serves saved images from `/uploads`. The complete multipart body, including fields and framing, is limited to 29 MiB for new posts and 14 MiB for signup and profile updates. Over-limit bodies return `413` before any upload is saved. That caps what the parser accepts, not bytes already in transit; the server may drain incoming data to return the error.
 
 An image link returns `404` when its only references are hidden, such as deleted posts or posts and profiles belonging to deleted accounts. The file stays on disk. A visible post or active profile that shares the image keeps it available. Active images and files without known references keep the same URLs; cached responses must be revalidated. The API cannot recall copies that were already downloaded.
 

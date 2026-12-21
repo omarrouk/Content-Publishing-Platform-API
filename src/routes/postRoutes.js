@@ -126,6 +126,7 @@ router.use(auth.protect);
  *     security:
  *       - bearerAuth: []
  *     requestBody:
+ *       description: The complete multipart request, including fields and framing, may be up to 29 MiB.
  *       required: true
  *       content:
  *         multipart/form-data:

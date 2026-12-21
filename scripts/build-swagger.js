@@ -101,6 +101,17 @@ for (const [path, operations] of Object.entries(swaggerSpec.paths)) {
     Object.assign(examples, invalidRequestExamples);
     if (operation.requestBody?.content?.["multipart/form-data"]) {
       Object.assign(examples, uploadErrorExamples);
+      responses[413] ??= {
+        description: "The multipart envelope or JSON body exceeds its request size limit.",
+        content: {
+          "application/json": {
+            examples: {
+              multipartTooLarge: { value: errorExample("fail", "Multipart request is too large.") },
+              jsonTooLarge: { value: errorExample("fail", "JSON body is too large.") },
+            },
+          },
+        },
+      };
     }
     responses[413] ??= { $ref: "#/components/responses/JsonBodyTooLarge" };
     responses[415] ??= { $ref: "#/components/responses/UnsupportedJson" };

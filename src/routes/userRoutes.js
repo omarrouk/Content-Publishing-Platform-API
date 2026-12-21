@@ -19,6 +19,7 @@ const router = Router();
  *       - Users
  *     summary: Create a new user account
  *     requestBody:
+ *       description: The complete multipart request, including fields and framing, may be up to 14 MiB.
  *       required: true
  *       content:
  *         application/json:
@@ -637,6 +638,7 @@ router.use(auth.protect);
  *     security:
  *       - bearerAuth: []
  *     requestBody:
+ *       description: The complete multipart request, including fields and framing, may be up to 14 MiB.
  *       required: false
  *       content:
  *         application/json:
