@@ -28,14 +28,11 @@ const forgotPasswordSchema = Joi.object({
   email: emailSchema,
 });
 
-const resetPasswordSchema = {
-  body: Joi.object({
-    newPassword: passwordSchema,
-  }),
-  query: Joi.object({
-    resetToken: stringFieldSchema("Reset token", { required: true }),
-  }),
-};
+const resetPasswordSchema = requiredBody({
+  newPassword: passwordSchema,
+  // Validate the field while preserving the exact value used for lookup.
+  resetToken: stringFieldSchema("Reset token", { required: true }).raw(),
+});
 
 module.exports = {
   signupSchema,

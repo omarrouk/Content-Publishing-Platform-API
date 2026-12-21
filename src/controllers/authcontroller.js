@@ -137,7 +137,7 @@ exports.forgotMyPassword = async (req, res, next) => {
           "",
           "1. On the API host you already use, open Swagger at /api-docs.",
           "2. Under Users, open POST /api/v1/users/reset-password and select Try it out.",
-          "3. Paste the token into the resetToken field. In the JSON request body, replace the newPassword example with your new password, then select Execute.",
+          "3. In the JSON request body, paste your token into resetToken and enter your new password in newPassword. Keep the token out of the request URL, then select Execute.",
           "",
           "If you did not request a password reset, you can ignore this email.",
         ].join("\n"),
@@ -156,7 +156,7 @@ exports.forgotMyPassword = async (req, res, next) => {
 
 exports.resetMyPassword = async (req, res, next) => {
   try {
-    const resetToken = req.query?.resetToken;
+    const resetToken = req.body?.resetToken;
     if (!resetToken) throw new AppError("reset token is required", 400);
 
     const newPassword = req.body?.newPassword;

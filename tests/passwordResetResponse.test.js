@@ -55,8 +55,8 @@ test("known and unknown emails get the same 200 response with no account or toke
   assert.equal(user.resetPasswordToken, crypto.createHash("sha256").update(token).digest("hex"));
   assert.match(email.text, /open Swagger at \/api-docs/);
   assert.match(email.text, /POST \/api\/v1\/users\/reset-password/);
-  assert.match(email.text, /paste the token into the resetToken field/i);
-  assert.match(email.text, /JSON request body, replace the newPassword example/);
+  assert.match(email.text, /In the JSON request body, paste your token into resetToken and enter your new password in newPassword/);
+  assert.match(email.text, /Keep the token out of the request URL/);
   assert.doesNotMatch(email.text, /reset-password\?|https?:\/\//);
 
   const unknown = await requestReset({ email: unknownEmail });
@@ -135,3 +135,82 @@ for (const [label, mode] of [
     });
   }
 }
+
+test("password reset accepts the credential only from the JSON body", async (t) => {
+  const app = require("../src/app");
+  const swagger = require("../src/config/swagger");
+  const route = "/api/v1/users/reset-password";
+  const operation = swagger.paths[route].post;
+  const contract = operation.requestBody.content["application/json"].schema;
+  assert.equal(operation.parameters, undefined);
+  assert.equal(operation.requestBody.required, true);
+  assert.deepEqual(new Set(contract.required), new Set(["resetToken", "newPassword"]));
+  assert.equal(contract.properties.resetToken.type, "string");
+  assert.equal(contract.properties.newPassword.type, "string");
+  const examples = operation.responses[400].content["application/json"].examples;
+
+  const resetToken = "synthetic-reset-fixture";
+  const newPassword = "SyntheticFixture1!";
+  const fixtureDigest = crypto.createHash("sha256").update(resetToken).digest("hex");
+  const save = t.mock.fn(async () => {});
+  const account = {
+    resetPasswordToken: fixtureDigest,
+    resetPasswordTokenExpiredAt: Date.now() + 60_000,
+    save,
+  };
+  const find = t.mock.method(User, "findOne", async ({ resetPasswordToken }) => (
+    resetPasswordToken === fixtureDigest ? account : null
+  ));
+
+  const server = await new Promise((resolve, reject) => {
+    const listener = app.listen(0, "127.0.0.1", () => resolve(listener));
+    listener.once("error", reject);
+  });
+  t.after(() => new Promise((resolve, reject) => {
+    server.close((error) => error ? reject(error) : resolve());
+  }));
+  const request = async (body, query = "", contentType = "application/json") => {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}${route}${query}`, {
+      method: "POST",
+      headers: contentType ? { "content-type": contentType } : {},
+      body: body === undefined || typeof body === "string" ? body : JSON.stringify(body),
+    });
+    return { code: response.status, body: await response.json() };
+  };
+  const expect400 = (response, example) => {
+    const { stack, ...publicBody } = response.body;
+    assert.equal(response.code, 400);
+    assert.deepEqual(publicBody, examples[example].value);
+    assert.equal(typeof stack, process.env.NODE_ENV === "production" ? "undefined" : "string");
+  };
+
+  expect400(await request(undefined, "", null), "missingBody");
+  expect400(await request(undefined), "emptyBody");
+  expect400(await request({}), "emptyBody");
+  expect400(await request("resetToken=fixture", "", "application/x-www-form-urlencoded"), "missingBody");
+  expect400(await request({ newPassword }), "missingResetToken");
+  expect400(await request({ newPassword }, "?resetToken=synthetic-reset-fixture"), "missingResetToken");
+  expect400(await request({ resetToken: "   ", newPassword }), "missingResetToken");
+  expect400(await request({ resetToken: [], newPassword }), "invalidResetTokenType");
+  expect400(await request({ resetToken }), "missingPassword");
+  expect400(await request({ resetToken, newPassword: "short" }), "shortPassword");
+  assert.equal(find.mock.callCount(), 0);
+  assert.equal(save.mock.callCount(), 0);
+
+  expect400(await request({ resetToken: "another-fixture", newPassword }), "invalidResetToken");
+  expect400(await request({ resetToken: ` ${resetToken} `, newPassword }), "invalidResetToken");
+  account.resetPasswordTokenExpiredAt = Date.now() - 60_000;
+  expect400(await request({ resetToken, newPassword }), "expiredResetToken");
+  assert.equal(save.mock.callCount(), 0);
+
+  account.resetPasswordTokenExpiredAt = Date.now() + 60_000;
+  const success = await request({ resetToken, newPassword }, "?resetToken=ignored-query-fixture");
+  assert.deepEqual(success, {
+    code: 200,
+    body: operation.responses[200].content["application/json"].example,
+  });
+  assert.equal(save.mock.callCount(), 1);
+  assert.equal(account.password, newPassword);
+  assert.equal(account.resetPasswordToken, null);
+  assert.equal(account.resetPasswordTokenExpiredAt, null);
+});

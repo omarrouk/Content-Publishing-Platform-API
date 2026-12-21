@@ -500,13 +500,7 @@ router.post(
  *     tags:
  *       - Users
  *     summary: Reset a password with a token
- *     parameters:
- *       - in: query
- *         name: resetToken
- *         required: true
- *         description: The one-time token from your password reset email.
- *         schema:
- *           type: string
+ *     description: Send the reset token in the JSON body. A token supplied only in the request URL is not accepted.
  *     requestBody:
  *       required: true
  *       content:
@@ -514,8 +508,13 @@ router.post(
  *           schema:
  *             type: object
  *             required:
+ *               - resetToken
  *               - newPassword
  *             properties:
+ *               resetToken:
+ *                 type: string
+ *                 description: The one-time token from your password reset email.
+ *                 example: PASTE_RESET_TOKEN_HERE
  *               newPassword:
  *                 type: string
  *                 format: password
@@ -533,11 +532,26 @@ router.post(
  *         content:
  *           application/json:
  *             examples:
+ *               missingBody:
+ *                 summary: JSON request body is missing
+ *                 value:
+ *                   status: fail
+ *                   message: Request body is required
+ *               emptyBody:
+ *                 summary: JSON body has neither required field
+ *                 value:
+ *                   status: fail
+ *                   message: Password is required, Reset token is required
  *               missingResetToken:
  *                 summary: Reset token is missing
  *                 value:
  *                   status: fail
  *                   message: Reset token is required
+ *               invalidResetTokenType:
+ *                 summary: Reset token is not a string
+ *                 value:
+ *                   status: fail
+ *                   message: Reset token must be a string
  *               shortPassword:
  *                 summary: New password is too short
  *                 value:
