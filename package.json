@@ -10,7 +10,8 @@
     "build:docs": "node scripts/build-swagger.js",
     "start": "nodemon server.js",
     "pretest": "npm run build:docs",
-    "test": "node --test"
+    "test": "node --test",
+    "test:integration": "node scripts/run-integration.cjs"
   },
   "dependencies": {
     "@sendgrid/mail": "^8.1.6",
