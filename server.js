@@ -11,23 +11,40 @@ const app = require("./src/app");
 
 const port = process.env.PORT || 3000;
 
-connectDB();
+async function start() {
+  const missing = ["MONGODB_URI", "JWT_SECRET"].filter((name) => !process.env[name]?.trim());
+  if (missing.length) {
+    console.error(`Startup failed: set ${missing.join(", ")}.`);
+    process.exitCode = 1;
+    return;
+  }
 
-const server = app.listen(port, () => {
-  console.log(`App Is Running On Port: ${port}`);
-});
+  try {
+    await connectDB();
+  } catch {
+    console.error("Startup failed: could not connect to MongoDB.");
+    process.exitCode = 1;
+    return;
+  }
 
-process.on("unhandledRejection", (err) => {
-  console.log("UNHANDLED REJECTION! Shutting down...");
-  console.log(err.name, err.message);
-  server.close(() => {
-    process.exit(1);
+  const server = app.listen(port, () => {
+    console.log(`App Is Running On Port: ${port}`);
   });
-});
 
-process.on("SIGTERM", () => {
-  console.log("👋 SIGTERM RECEIVED. Shutting down gracefully");
-  server.close(() => {
-    console.log("💥 Process terminated!");
+  process.on("unhandledRejection", (err) => {
+    console.log("UNHANDLED REJECTION! Shutting down...");
+    console.log(err.name, err.message);
+    server.close(() => {
+      process.exit(1);
+    });
   });
-});
+
+  process.on("SIGTERM", () => {
+    console.log("👋 SIGTERM RECEIVED. Shutting down gracefully");
+    server.close(() => {
+      console.log("💥 Process terminated!");
+    });
+  });
+}
+
+start();

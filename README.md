@@ -28,6 +28,8 @@ The main dependencies are Express for HTTP, Mongoose for data access, Joi for re
    | `PORT` | Overrides the HTTP port. |
    | `NODE_ENV` | Controls which error details are shown. |
 
+   `MONGODB_URI` and `JWT_SECRET` are required. The server starts listening only after the initial MongoDB connection succeeds. If startup fails, check the server log for the missing variable names or the connection failure. `SENDGRID_API_KEY` is optional for startup and required for sending email.
+
    Keep `.env` out of Git.
 
 3. Build the API reference and start the development server:
