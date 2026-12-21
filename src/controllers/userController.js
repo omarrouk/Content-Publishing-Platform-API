@@ -58,7 +58,7 @@ exports.updateMyProfile = async (req, res, next) => {
     let replacementContended = false;
     const user = await withUploadedImages(req.file ? [req.file] : [], async ([profilePhoto]) => {
       if (!profilePhoto) {
-        return User.findByIdAndUpdate(userId, updates, { returnDocument: "after" });
+        return User.findByIdAndUpdate(userId, updates, { returnDocument: "after", runValidators: true });
       }
       updates.profilePhoto = profilePhoto;
 
@@ -70,7 +70,7 @@ exports.updateMyProfile = async (req, res, next) => {
         const updated = await User.findOneAndUpdate(
           { _id: userId, profilePhoto: previous },
           updates,
-          { returnDocument: "after", writeConcern: { w: "majority" } },
+          { returnDocument: "after", writeConcern: { w: "majority" }, runValidators: true },
         );
         if (updated) {
           oldPhoto = previous;
