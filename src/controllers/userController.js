@@ -22,6 +22,7 @@ exports.getUserById = async (req, res, next) => {
 
     const posts = await Post.find({ publisher: userId }).sort({
       createdAt: -1,
+      _id: -1,
     });
 
     res.status(200).json({

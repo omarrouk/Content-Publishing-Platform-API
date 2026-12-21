@@ -394,6 +394,7 @@ router.post("/logout", auth.protect, authController.logout);
  *     tags:
  *       - Users
  *     summary: Get a user profile by id
+ *     description: Posts are listed newest first by creation time, then by descending post ID when times match.
  *     parameters:
  *       - in: path
  *         name: id
