@@ -3,6 +3,7 @@ const test = require("node:test");
 const { Types } = require("mongoose");
 const app = require("../src/app");
 const Post = require("../src/models/postModel");
+const Like = require("../src/models/likeModel");
 const User = require("../src/models/userModel");
 
 const objectId = (suffix) => new Types.ObjectId(`66a1f0d8a2c6d5d8f1e9a${suffix}`);
@@ -22,7 +23,7 @@ test("the newest public feed orders tied posts consistently across pages", async
   // the default test command doesn't need a MongoDB process.
   const aggregate = t.mock.method(Post.collection, "aggregate", (pipeline, { readPreference }) => {
     assert.equal(readPreference.mode ?? readPreference, "primary");
-    const [live, order, author, requiredAuthor, skip, limit] = pipeline;
+    const [live, order, author, requiredAuthor, skip, limit, counts, countField, removeSummary] = pipeline;
     assert.deepEqual(live, { $match: { deletedAt: null } });
     assert.deepEqual(order, { $sort: { createdAt: -1, _id: -1 } });
     assert.deepEqual(author.$lookup, {
@@ -30,6 +31,9 @@ test("the newest public feed orders tied posts consistently across pages", async
       pipeline: [{ $match: { deletedAt: null } }, { $project: { _id: 1, username: 1, firstName: 1, lastName: 1 } }],
     });
     assert.deepEqual(requiredAuthor, { $unwind: "$publisher" });
+    assert.equal(counts.$lookup.from, Like.collection.name);
+    assert.deepEqual(countField.$set.likeCount, { $ifNull: [{ $first: "$likeSummary.count" }, 0] });
+    assert.deepEqual(removeSummary, { $unset: "likeSummary" });
     const page = [...posts].sort((left, right) =>
       right.createdAt - left.createdAt || String(right._id).localeCompare(String(left._id)),
     ).slice(skip.$skip, skip.$skip + limit.$limit);
@@ -56,5 +60,5 @@ test("the newest public feed orders tied posts consistently across pages", async
   await readPage(1, ["003", "002"]);
   await readPage(2, ["001", "004"]);
   await readPage(1, ["003", "002"]);
-  assert.deepEqual(aggregate.mock.calls.map(({ arguments: [pipeline] }) => [pipeline.at(-2).$skip, pipeline.at(-1).$limit]), [[0, 2], [2, 2], [0, 2]]);
+  assert.deepEqual(aggregate.mock.calls.map(({ arguments: [pipeline] }) => [pipeline[4].$skip, pipeline[5].$limit]), [[0, 2], [2, 2], [0, 2]]);
 });

@@ -142,6 +142,9 @@ test("local API smoke", { timeout: 45_000 }, async (t) => {
       await t.test("authenticated comment listing and cursor pagination", () =>
         require("./commentListing.cjs")({ base, request, spec, owner: resumed }),
       );
+      await t.test("active like totals and private own-like read state", () =>
+        require("./likeReadViews.cjs")({ base, request, spec, owner: resumed }),
+      );
       // Run last: this simulates loss of MongoDB after the HTTP server is already listening.
       await mongoose.disconnect();
       const unavailable = await fetch(`${base}/uploads/visibility-shared-post.png`, { signal: AbortSignal.timeout(5000) });

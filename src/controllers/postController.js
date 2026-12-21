@@ -12,7 +12,6 @@ const postVisibility = require("../utils/postVisibility");
 exports.getRandomUsersPosts = async (req, res, next) => {
   try {
     const { page = 1, limit = 10, newestFirst = false } = req.validatedQuery;
-    //TODO get number of likes, number of comments, and comments with the post
     let posts = await postVisibility.findVisiblePostPage({
       sort: newestFirst ? { createdAt: -1, _id: -1 } : null, page, limit,
     });
@@ -56,7 +55,6 @@ exports.createPost = async (req, res, next) => {
 
 exports.getMyFollowingsPosts = async (req, res, next) => {
   try {
-    //TODO get number of likes, number of comments, and comments with the post
     const user = req.user;
 
     const myFollowings = await Follow.find({ follower: user.id }).select(
@@ -161,6 +159,18 @@ async function likePairFor(req) {
   }
   return { post: postId, user: req.user.id };
 }
+
+exports.getOwnLike = async (req, res, next) => {
+  try {
+    const state = await postVisibility.findVisiblePostLike(req.params.id, req.user.id);
+    if (!state) throw new AppError("no post found with this id", 404);
+    res.set("Cache-Control", "private, no-store").status(200).json({
+      status: "success", message: "like status fetched successfully", liked: state.liked,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 exports.setLike = async (req, res, next) => {
   try {

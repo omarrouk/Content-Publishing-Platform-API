@@ -7,7 +7,7 @@ module.exports = async function likeState({ request, spec, owner, post }) {
   const target = `${posts}/${post._id}/like`;
   const retired = `${posts}/${post._id}/toggle-like`;
   const contract = spec.paths[`${posts}/{id}/like`];
-  assert.deepEqual(Object.keys(contract).sort(), ["delete", "put"]);
+  assert.deepEqual(Object.keys(contract).sort(), ["delete", "get", "put"]);
   assert.equal(spec.paths[`${posts}/{id}/toggle-like`], undefined);
   const stored = (user) => Like.findOne({ post: post._id, user });
   const count = () => Like.countDocuments({ post: post._id });

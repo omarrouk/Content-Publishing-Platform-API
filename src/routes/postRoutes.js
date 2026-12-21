@@ -46,7 +46,7 @@ const router = Router();
  *           example: true
  *     responses:
  *       200:
- *         description: Posts fetched successfully. Posts by deleted accounts are excluded before pagination.
+ *         description: Posts fetched successfully. Posts by deleted accounts are excluded before pagination. Each post includes its active like count.
  *         content:
  *           application/json:
  *             example:
@@ -66,6 +66,7 @@ const router = Router();
  *                   createdAt: 2026-08-01T10:00:00.000Z
  *                   editedAt: null
  *                   deletedAt: null
+ *                   likeCount: 0
  *       400:
  *         description: Invalid pagination query. Multiple validation messages are separated by commas.
  *         content:
@@ -335,7 +336,7 @@ router.post(
  *           example: true
  *     responses:
  *       200:
- *         description: Followings posts fetched successfully. Posts by deleted accounts are excluded before pagination.
+ *         description: Followings posts fetched successfully. Posts by deleted accounts are excluded before pagination. Each post includes its active like count.
  *         content:
  *           application/json:
  *             example:
@@ -354,6 +355,7 @@ router.post(
  *                   createdAt: 2026-08-01T10:00:00.000Z
  *                   editedAt: null
  *                   deletedAt: null
+ *                   likeCount: 0
  *       400:
  *         description: Invalid pagination query
  *         content:
@@ -661,6 +663,53 @@ router
 /**
  * @swagger
  * /api/v1/posts/{id}/like:
+ *   get:
+ *     tags: [Posts]
+ *     summary: Read your own like state on a post
+ *     description: Does not return the total or the identities of other people who liked the post.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string, example: '66a1f0d8a2c6d5d8f1e9a444' }
+ *     responses:
+ *       200:
+ *         description: Whether the signed-in account likes the post.
+ *         headers:
+ *           Cache-Control:
+ *             schema: { type: string, example: 'private, no-store' }
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [status, message, liked]
+ *               properties:
+ *                 status: { type: string, example: success }
+ *                 message: { type: string, example: like status fetched successfully }
+ *                 liked: { type: boolean, example: false }
+ *       400:
+ *         description: Invalid post ID.
+ *         content:
+ *           application/json:
+ *             example: { status: fail, message: Provide a valid id }
+ *       401:
+ *         description: Missing or invalid session.
+ *         content:
+ *           application/json:
+ *             examples:
+ *               missingToken:
+ *                 value: { status: fail, message: missed token. please login }
+ *               invalidToken:
+ *                 value: { status: fail, message: jwt malformed }
+ *       404:
+ *         description: Post not found, deleted, or from an unavailable account.
+ *         content:
+ *           application/json:
+ *             example: { status: fail, message: no post found with this id }
+ *       500:
+ *         $ref: '#/components/responses/UnexpectedServerError'
  *   put:
  *     tags: [Posts]
  *     security:
@@ -760,6 +809,7 @@ router
  */
 router
   .route("/:id/like")
+  .get(validate(likeSchema.postLikeSchema), postController.getOwnLike)
   .put(validate(likeSchema.postLikeSchema), postController.setLike)
   .delete(validate(likeSchema.postLikeSchema), postController.removeLike);
 

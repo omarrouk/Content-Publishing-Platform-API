@@ -71,6 +71,8 @@ Signing out, changing the password, or resetting the password invalidates earlie
 
 Use `PUT /api/v1/posts/{id}/like` to like a post or `DELETE /api/v1/posts/{id}/like` to unlike it. Repeating the same request leaves the same state. Both require sign-in and return `200` with the like or `like: null`, respectively.
 
+Both feeds include `likeCount` per post, counting likes from active accounts without listing who liked it. The public feed stays available without signing in and never returns your personal like state. After signing in, use `GET /api/v1/posts/{id}/like` to read your own `liked` value. It returns `true` or `false` for a visible post and is not stored by caches.
+
 Both feeds omit posts by deleted accounts before paging, without changing the public feed's default shuffle. Likes and adding or editing comments on hidden posts return `404`. Account deletion retains posts, comments, likes, following records, and image files.
 
 Read a post's comments with `GET /api/v1/posts/{id}/comments` after signing in. It returns the newest visible comments first, 10 by default and up to 100 with `limit`. If `nextCursor` is not null, pass it as the `cursor` query parameter on the next request for that post. Deleted comments and comments by deleted accounts are excluded. A post with no visible comments returns an empty list; an unavailable post returns `404`. The response does not include a total count or private author fields.
@@ -100,4 +102,4 @@ With `mongod` installed locally on a system with Unix sockets, run:
 npm run test:integration
 ```
 
-If `mongod` is not on `PATH`, set `MONGOD_BIN` to its executable path. The test starts its own temporary MongoDB on a private socket and runs the API on loopback. It does not use your `.env`, database, or mail service. It checks signup, login, sign-out, password recovery with fake mail, posting, ownership and moderation, repeatable likes, paginated comment reading, photo replacement, and the visibility of posts and images after account deletion. It removes its temporary resources afterward. Set `NODE_ENV=production` to check production responses; the default is development.
+If `mongod` is not on `PATH`, set `MONGOD_BIN` to its executable path. The test starts its own temporary MongoDB on a private socket and runs the API on loopback. It does not use your `.env`, database, or mail service. It checks signup, login, sign-out, password recovery with fake mail, posting, ownership and moderation, repeatable likes and their read views, paginated comment reading, photo replacement, and the visibility of posts and images after account deletion. It removes its temporary resources afterward. Set `NODE_ENV=production` to check production responses; the default is development.
