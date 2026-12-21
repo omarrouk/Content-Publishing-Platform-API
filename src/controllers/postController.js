@@ -158,6 +158,12 @@ exports.toggleLike = async (req, res, next) => {
     const post = await Post.findOne({ _id: postId }).select("_id");
     if (!post) throw new AppError("no post found with this id", 404);
 
+    try {
+      await Like.ensurePairIndex();
+    } catch (error) {
+      throw new Error("Could not initialize the unique post-like index", { cause: error });
+    }
+
     let like = await Like.findOne({ user: userId, post: postId });
 
     if (like) {

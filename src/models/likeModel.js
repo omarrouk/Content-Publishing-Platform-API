@@ -11,7 +11,16 @@ const likeSchema = new mongoose.Schema({
     ref: "Post",
     required: true,
   },
-});
+}, { autoIndex: false });
+
+likeSchema.index({ post: 1, user: 1 }, { unique: true, name: "unique_post_user_like" });
+
+let pairIndexReady;
+likeSchema.statics.ensurePairIndex = function () {
+  // Build this model's index once, even when automatic indexing is disabled.
+  pairIndexReady ??= this.init().then(() => this.createIndexes());
+  return pairIndexReady;
+};
 
 const Like = mongoose.model("Like", likeSchema);
 
