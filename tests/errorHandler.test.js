@@ -1,7 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const express = require("express");
 const { Error: { CastError } } = require("mongoose");
+const app = require("../src/app");
+const swaggerSpec = require("../src/config/swagger");
 const errorHandler = require("../src/middlewares/errorHandler");
 const AppError = require("../src/utils/AppError");
 
@@ -104,7 +105,7 @@ for (const mode of ["production", "development"]) {
     });
   });
 
-  test(`${mode}: actual Express JSON parser keeps 400, 413 and 415`, async (t) => {
+  test(`${mode}: application JSON parser responses follow the Swagger contract`, async (t) => {
     const originalMode = process.env.NODE_ENV;
     process.env.NODE_ENV = mode;
     t.after(() => {
@@ -112,35 +113,46 @@ for (const mode of ["production", "development"]) {
       else process.env.NODE_ENV = originalMode;
     });
 
-    const app = express();
-    app.use(express.json({ limit: "64b" }));
-    app.post("/fixture", (_req, res) => res.sendStatus(204));
-    app.use(errorHandler);
-    const server = await new Promise((resolve) => {
+    const route = "/api/v1/users/login";
+    const { responses } = swaggerSpec.paths[route].post;
+    const server = await new Promise((resolve, reject) => {
       const instance = app.listen(0, "127.0.0.1", () => resolve(instance));
+      instance.once("error", reject);
     });
-    t.after(() => new Promise((resolve) => server.close(resolve)));
-    const url = `http://127.0.0.1:${server.address().port}/fixture`;
+    t.after(() => new Promise((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    }));
+    const url = `http://127.0.0.1:${server.address().port}${route}`;
 
-    for (const [status, safeMessage, body, extraHeaders] of [
-      [400, "Invalid JSON body.", "{", {}],
-      [413, "JSON body is too large.", JSON.stringify({ text: "x".repeat(80) }), {}],
-      [415, "Unsupported JSON charset.", "{}", { "content-type": "application/json; charset=iso-8859-1" }],
-      [415, "Unsupported JSON content encoding.", "{}", { "content-encoding": "unknown-fixture" }],
+    for (const [status, exampleName, body, extraHeaders] of [
+      [400, "invalidJson", "{", {}],
+      [413, null, JSON.stringify({ text: "x".repeat(100 * 1024) }), {}],
+      [415, "charset", "{}", { "content-type": "application/json; charset=iso-8859-1" }],
+      [415, "encoding", "{}", { "content-encoding": "unknown-fixture" }],
     ]) {
+      const response = responses[status];
+      const documented = response.$ref
+        ? swaggerSpec.components.responses[response.$ref.split("/").at(-1)]
+        : response;
+      const json = documented.content["application/json"];
+      const expected = exampleName ? json.examples[exampleName].value : json.example;
       const reply = await fetch(url, {
         method: "POST",
         headers: { "content-type": "application/json", ...extraHeaders },
         body,
+        signal: AbortSignal.timeout(5000),
       });
-      assert.equal(reply.status, status);
+      assert.equal(reply.status, status, exampleName ?? "request size limit");
       const payload = await reply.json();
       if (mode === "production") {
-        assert.deepEqual(payload, { status: "fail", message: safeMessage });
+        assert.deepEqual(payload, expected);
       } else {
-        assert.equal(payload.status, "fail");
-        assert.notEqual(payload.message, safeMessage);
-        assert.ok(payload.stack.includes(payload.message));
+        const { message, stack, ...publicFields } = payload;
+        assert.deepEqual(publicFields, { status: expected.status });
+        assert.equal(typeof message, "string");
+        assert.notEqual(message, expected.message);
+        assert.equal(typeof stack, "string");
+        assert.ok(stack.includes(message));
       }
     }
   });
