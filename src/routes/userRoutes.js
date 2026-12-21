@@ -503,7 +503,9 @@ router.post(
  *     summary: Reset a password with a token
  *     description: >-
  *       Send the reset token in the JSON body. A token supplied only in the request URL is not accepted.
- *       The token can be used for only one successful reset.
+ *       The token can be used for only one successful reset and expires 10 minutes
+ *       after the server issues it, not 10 minutes after the email arrives.
+ *       The reset must be saved before the token expires.
  *     requestBody:
  *       required: true
  *       content:

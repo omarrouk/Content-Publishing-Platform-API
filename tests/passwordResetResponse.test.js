@@ -33,6 +33,8 @@ async function requestReset(body, handleError = (err) => { throw err; }) {
 }
 
 test("known and unknown emails get the same 200 response with no account or token fields", async (t) => {
+  const issuedAt = 1_800_000_000_000;
+  const clock = t.mock.method(Date, "now", () => issuedAt);
   const save = t.mock.fn(async () => {});
   const user = { email: knownEmail, username: "test-reader", save };
   const find = t.mock.method(User, "findOne", async ({ email }) =>
@@ -40,6 +42,7 @@ test("known and unknown emails get the same 200 response with no account or toke
   );
   const send = t.mock.method(emailUtils, "sendEmail", async () => {
     assert.equal(save.mock.callCount(), 1);
+    clock.mock.mockImplementation(() => issuedAt + 20_000);
   });
 
   const known = await requestReset({ email: knownEmail });
@@ -53,6 +56,8 @@ test("known and unknown emails get the same 200 response with no account or toke
   assert.ok(tokenLine);
   const [, token] = tokenLine;
   assert.equal(user.resetPasswordToken, crypto.createHash("sha256").update(token).digest("hex"));
+  assert.equal(user.resetPasswordTokenExpiredAt, issuedAt + 10 * 60 * 1000);
+  assert.match(email.text, /expires 10 minutes after it was issued, not after the email arrives/);
   assert.match(email.text, /open Swagger at \/api-docs/);
   assert.match(email.text, /POST \/api\/v1\/users\/reset-password/);
   assert.match(email.text, /In the JSON request body, paste your token into resetToken and enter your new password in newPassword/);
@@ -142,6 +147,7 @@ test("password reset accepts the credential only from the JSON body", async (t) 
   const route = "/api/v1/users/reset-password";
   const operation = swagger.paths[route].post;
   const contract = operation.requestBody.content["application/json"].schema;
+  assert.match(operation.description, /expires 10 minutes after the server issues it/);
   assert.equal(operation.parameters, undefined);
   assert.equal(operation.requestBody.required, true);
   assert.deepEqual(new Set(contract.required), new Set(["resetToken", "newPassword"]));
@@ -152,10 +158,12 @@ test("password reset accepts the credential only from the JSON body", async (t) 
   const resetToken = "synthetic-reset-fixture";
   const newPassword = "SyntheticFixture1!";
   const fixtureDigest = crypto.createHash("sha256").update(resetToken).digest("hex");
+  const checkedAt = 1_800_000_000_617;
+  t.mock.method(Date, "now", () => checkedAt);
   const save = t.mock.fn(async () => {});
   const account = {
     resetPasswordToken: fixtureDigest,
-    resetPasswordTokenExpiredAt: Date.now() + 60_000,
+    resetPasswordTokenExpiredAt: new Date(checkedAt + 60_000),
     $inc: (name, amount) => { assert.equal(name, "sessionGeneration"); assert.equal(amount, 1); },
     save,
   };
@@ -200,11 +208,13 @@ test("password reset accepts the credential only from the JSON body", async (t) 
 
   expect400(await request({ resetToken: "another-fixture", newPassword }), "invalidResetToken");
   expect400(await request({ resetToken: ` ${resetToken} `, newPassword }), "invalidResetToken");
-  account.resetPasswordTokenExpiredAt = Date.now() - 60_000;
-  expect400(await request({ resetToken, newPassword }), "expiredResetToken");
+  for (const deadline of [null, new Date(NaN), new Date(checkedAt - 1), new Date(checkedAt)]) {
+    account.resetPasswordTokenExpiredAt = deadline;
+    expect400(await request({ resetToken, newPassword }), "expiredResetToken");
+  }
   assert.equal(save.mock.callCount(), 0);
 
-  account.resetPasswordTokenExpiredAt = Date.now() + 60_000;
+  account.resetPasswordTokenExpiredAt = new Date(checkedAt + 1);
   const success = await request({ resetToken, newPassword }, "?resetToken=ignored-query-fixture");
   assert.deepEqual(success, {
     code: 200,
@@ -243,6 +253,7 @@ test("reset saves the password and consumes the expected recovery record togethe
     assert.equal(filter.deletedAt, null);
     assert.ok(filter.resetPasswordToken === fingerprint, "Write is missing the expected recovery value");
     assert.deepEqual(filter.resetPasswordTokenExpiredAt, expiresAt);
+    assert.deepEqual(filter.$expr, { $gt: ["$resetPasswordTokenExpiredAt", "$$NOW"] });
     assert.equal(update.$set.resetPasswordToken, null);
     assert.equal(update.$set.resetPasswordTokenExpiredAt, null);
     assert.ok(update.$set.loggedOutAt instanceof Date);

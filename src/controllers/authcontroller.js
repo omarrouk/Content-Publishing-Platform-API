@@ -109,6 +109,8 @@ exports.logout = async (req, res, next) => {
   }
 };
 
+const resetLifetimeMinutes = 10;
+
 exports.forgotMyPassword = async (req, res, next) => {
   const email = req.body?.email;
   if (!email) return next(new AppError("provide user email", 400));
@@ -125,7 +127,7 @@ exports.forgotMyPassword = async (req, res, next) => {
         .digest("hex");
 
       user.resetPasswordToken = resetHashToken;
-      user.resetPasswordTokenExpiredAt = Date.now() + 10 * 60 * 1000;
+      user.resetPasswordTokenExpiredAt = Date.now() + resetLifetimeMinutes * 60 * 1000;
       let saved = false;
       try {
         await user.save();
@@ -141,7 +143,7 @@ exports.forgotMyPassword = async (req, res, next) => {
           "A password reset was requested for your Content Publishing Platform account.",
           "",
           `Your one-time reset token: ${resetToken}`,
-          "Keep this token private and use it promptly.",
+          `This token expires ${resetLifetimeMinutes} minutes after it was issued, not after the email arrives. Keep it private and use it promptly.`,
           "",
           "1. On the API host you already use, open Swagger at /api-docs.",
           "2. Under Users, open POST /api/v1/users/reset-password and select Try it out.",
@@ -180,7 +182,8 @@ exports.resetMyPassword = async (req, res, next) => {
       throw new AppError("reset token is invalid", 400);
 
     const expiresAt = user.resetPasswordTokenExpiredAt;
-    if (expiresAt < Date.now() + 30 * 1000)
+    const expiresAtMs = expiresAt?.getTime();
+    if (!Number.isFinite(expiresAtMs) || expiresAtMs <= Date.now())
       throw new AppError("expired password reset token", 400);
 
     // Keep document validation and save hooks while making the write conditional.
@@ -188,6 +191,8 @@ exports.resetMyPassword = async (req, res, next) => {
       deletedAt: null,
       resetPasswordToken: hashedResetToken,
       resetPasswordTokenExpiredAt: expiresAt,
+      // Check the deadline at the write as well, after password validation and save hooks.
+      $expr: { $gt: ["$resetPasswordTokenExpiredAt", "$$NOW"] },
     };
     user.password = newPassword;
     user.resetPasswordToken = null;
