@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const Like = require("../src/models/likeModel");
-const Post = require("../src/models/postModel");
+const postVisibility = require("../src/utils/postVisibility");
 const { setLike, removeLike } = require("../src/controllers/postController");
 
 const postId = "66a1f0d8a2c6d5d8f1e9a444";
@@ -36,7 +36,7 @@ test("like initialization builds the declared unique pair index just once", asyn
 });
 
 test("setting a like waits for readiness then uses only the authenticated pair", async (t) => {
-  t.mock.method(Post, "findOne", () => ({ select: () => ({ read: async () => ({ _id: postId }) }) }));
+  t.mock.method(postVisibility, "findVisiblePostId", async () => postId);
   let reached, complete;
   const gated = new Promise((resolve) => { reached = resolve; });
   const ready = new Promise((resolve) => { complete = resolve; });
@@ -61,10 +61,10 @@ test("setting a like waits for readiness then uses only the authenticated pair",
 });
 
 test("removing a like uses the authenticated pair and succeeds without a prior row", async (t) => {
-  t.mock.method(Post, "findOne", () => ({ select: () => ({ read: async (mode) => {
-    assert.equal(mode, "primary");
-    return { _id: postId };
-  } }) }));
+  t.mock.method(postVisibility, "findVisiblePostId", async (id) => {
+    assert.equal(id, postId);
+    return postId;
+  });
   const init = t.mock.method(Like, "ensurePairIndex", async () => {});
   const drop = t.mock.method(Like, "deleteOne", async (filter) => {
     assert.deepEqual(filter, { post: postId, user: userId });
@@ -79,7 +79,7 @@ test("removing a like uses the authenticated pair and succeeds without a prior r
 });
 
 test("a failed index check stops both new writes and keeps the server error path", async (t) => {
-  t.mock.method(Post, "findOne", () => ({ select: () => ({ read: async () => ({ _id: postId }) }) }));
+  t.mock.method(postVisibility, "findVisiblePostId", async () => postId);
   const setupError = new Error("Fixture index initialization failed");
   t.mock.method(Like, "ensurePairIndex", async () => { throw setupError; });
   const write = t.mock.method(Like, "findOneAndUpdate", async () => assert.fail("Cannot write"));

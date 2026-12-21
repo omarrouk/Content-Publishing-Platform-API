@@ -95,6 +95,8 @@ const userSchema = new mongoose.Schema({
   },
 });
 
+userSchema.index({ profilePhoto: 1, deletedAt: 1 });
+
 userSchema.set("toJSON", {
   transform(_document, result) {
     delete result.sessionGeneration;

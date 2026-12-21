@@ -136,6 +136,15 @@ test("local API smoke", { timeout: 45_000 }, async (t) => {
       await t.test("explicit repeatable like and unlike", () =>
         require("./likeState.cjs")({ request, spec, owner: resumed, post: created.post }),
       );
+      await t.test("visibility of posts, interactions and images after account deletion", () =>
+        require("./accountVisibility.cjs")({ base, request, owner: resumed }),
+      );
+      // Run last: this simulates loss of MongoDB after the HTTP server is already listening.
+      await mongoose.disconnect();
+      const unavailable = await fetch(`${base}/uploads/visibility-shared-post.png`, { signal: AbortSignal.timeout(5000) });
+      assert.equal(unavailable.status, 503);
+      assert.equal(unavailable.headers.get("cache-control"), "no-store");
+      assert.equal((await unavailable.json()).message, "Image availability could not be checked.");
     } finally {
       emailUtils.sendEmail = sendEmail;
       delete process.env.JWT_SECRET;

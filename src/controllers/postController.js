@@ -6,17 +6,15 @@ const Comment = require("../models/commentModel");
 const AppError = require("../utils/AppError");
 const { withUploadedImages } = require("../utils/imageUploads");
 
-const PUBLIC_PUBLISHER_FIELDS = "_id username firstName lastName";
+const postVisibility = require("../utils/postVisibility");
 
 exports.getRandomUsersPosts = async (req, res, next) => {
   try {
     const { page = 1, limit = 10, newestFirst = false } = req.validatedQuery;
     //TODO get number of likes, number of comments, and comments with the post
-    let posts = await Post.find()
-      .sort(newestFirst ? { createdAt: -1, _id: -1 } : null)
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .populate("publisher", PUBLIC_PUBLISHER_FIELDS);
+    let posts = await postVisibility.findVisiblePostPage({
+      sort: newestFirst ? { createdAt: -1, _id: -1 } : null, page, limit,
+    });
 
     if (!newestFirst) {
       posts = lodash.shuffle(posts);
@@ -70,11 +68,10 @@ exports.getMyFollowingsPosts = async (req, res, next) => {
 
     const { page = 1, limit = 10, newestFirst = true } = req.validatedQuery;
 
-    const posts = await Post.find({ publisher: { $in: myFollowingsIds } })
-      .sort({ createdAt: newestFirst ? -1 : 1, _id: newestFirst ? -1 : 1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .populate("publisher", PUBLIC_PUBLISHER_FIELDS);
+    const direction = newestFirst ? -1 : 1;
+    const posts = await postVisibility.findVisiblePostPage({
+      publisherIds: myFollowingsIds, sort: { createdAt: direction, _id: direction }, page, limit,
+    });
 
     res.status(200).json({
       status: "success",
@@ -153,7 +150,7 @@ async function likePairFor(req) {
   const postId = req.params?.id;
   if (!postId) throw new AppError("provide a post id", 400);
 
-  const post = await Post.findOne({ _id: postId }).select("_id").read("primary");
+  const post = await postVisibility.findVisiblePostId(postId);
   if (!post) throw new AppError("no post found with this id", 404);
 
   try {
@@ -196,7 +193,7 @@ exports.addComment = async (req, res, next) => {
     const { text } = req.body;
     if (!text) throw new AppError("provide a comment", 400);
 
-    const post = await Post.findOne({ _id: postId }).select("_id");
+    const post = await postVisibility.findVisiblePostId(postId);
     if (!post) throw new AppError("no post found with this id", 404);
 
     const userId = req.user.id;
@@ -229,7 +226,7 @@ exports.editMyComment = async (req, res, next) => {
 
     const userId = req.user.id;
     const notFound = "no comment found. check the entered data";
-    const post = await Post.findOne({ _id: postId }).select("_id").read("primary");
+    const post = await postVisibility.findVisiblePostId(postId);
     if (!post) throw new AppError(notFound, 404);
 
     const comment = await Comment.findOneAndUpdate(

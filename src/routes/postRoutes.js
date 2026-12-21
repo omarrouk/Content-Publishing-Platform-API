@@ -46,7 +46,7 @@ const router = Router();
  *           example: true
  *     responses:
  *       200:
- *         description: Posts fetched successfully
+ *         description: Posts fetched successfully. Posts by deleted accounts are excluded before pagination.
  *         content:
  *           application/json:
  *             example:
@@ -335,7 +335,7 @@ router.post(
  *           example: true
  *     responses:
  *       200:
- *         description: Followings posts fetched successfully
+ *         description: Followings posts fetched successfully. Posts by deleted accounts are excluded before pagination.
  *         content:
  *           application/json:
  *             example:
@@ -707,7 +707,7 @@ router
  *               loggedOutSession:
  *                 value: { status: fail, message: login and try again }
  *       404:
- *         description: Post not found or deleted.
+ *         description: Post not found, deleted, or from an unavailable account.
  *         content:
  *           application/json:
  *             example: { status: fail, message: no post found with this id }
@@ -753,7 +753,7 @@ router
  *               loggedOutSession:
  *                 value: { status: fail, message: login and try again }
  *       404:
- *         description: Post not found or deleted.
+ *         description: Post not found, deleted, or from an unavailable account.
  *         content:
  *           application/json:
  *             example: { status: fail, message: no post found with this id }
@@ -851,7 +851,7 @@ router
  *                   status: fail
  *                   message: jwt malformed
  *       404:
- *         description: Post not found or deleted
+ *         description: Post not found, deleted, or from an unavailable account
  *         content:
  *           application/json:
  *             example:
@@ -944,7 +944,7 @@ router
  *                   status: fail
  *                   message: provide the updated comment updatedText
  *       404:
- *         description: Comment not found or not owned by the user, or its post is missing or deleted.
+ *         description: Comment not found or not owned by the user, or its post or author is unavailable.
  *         content:
  *           application/json:
  *             example:

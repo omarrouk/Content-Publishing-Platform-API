@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const Post = require("../src/models/postModel");
+const postVisibility = require("../src/utils/postVisibility");
 const Comment = require("../src/models/commentModel");
 const { editMyComment } = require("../src/controllers/postController");
 
@@ -20,12 +20,9 @@ function edit() {
 }
 
 function postLookup(t, result) {
-  return t.mock.method(Post, "findOne", (filter) => {
-    assert.deepEqual(filter, { _id: postId });
-    return { select(field) {
-      assert.equal(field, "_id");
-      return { async read(mode) { assert.equal(mode, "primary"); return result; } };
-    } };
+  return t.mock.method(postVisibility, "findVisiblePostId", async (id) => {
+    assert.equal(id, postId);
+    return result;
   });
 }
 
@@ -40,7 +37,7 @@ test("comment edit uses the existing 404 and does not write when the parent is u
 });
 
 test("editing an owned comment on an active parent preserves the existing reply", async (t) => {
-  postLookup(t, { _id: postId });
+  postLookup(t, postId);
   const comment = { _id: commentId, post: postId, publisher: userId, text };
   t.mock.method(Comment, "findOneAndUpdate", async (filter, update, options) => {
     assert.deepEqual(filter, { _id: commentId, post: postId, publisher: userId });

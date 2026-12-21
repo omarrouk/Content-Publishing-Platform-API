@@ -5,6 +5,7 @@ const mongoose = require("mongoose");
 const Post = require("../models/postModel");
 const User = require("../models/userModel");
 const AppError = require("../utils/AppError");
+const { activePublisherStages } = require("../utils/postVisibility");
 
 const router = express.Router();
 const uploadsRoot = path.resolve("uploads");
@@ -52,18 +53,26 @@ async function isPublicUpload(keys) {
     timeoutMS: visibilityTimeoutMs,
     signal: AbortSignal.timeout(visibilityTimeoutMs),
   };
-  // Null sorts before dates, so a live post referencing the same file takes precedence.
-  const post = await db.collection(Post.collection.name).findOne(
-    { photos: { $in: keys } },
-    { ...options, sort: { deletedAt: 1 }, projection: { deletedAt: 1 } },
-  );
-  if (!post?.deletedAt) return true;
+  const posts = db.collection(Post.collection.name);
+  const postReference = { photos: { $in: keys } };
+  const [visiblePost] = await posts.aggregate([
+    { $match: { ...postReference, deletedAt: null } },
+    ...activePublisherStages({ _id: 1 }),
+    { $limit: 1 },
+    { $project: { _id: 1 } },
+  ], options).toArray();
+  if (visiblePost) return true;
 
-  // Keep the image available if it is also used by an active profile.
-  return Boolean(await db.collection(User.collection.name).findOne(
-    { profilePhoto: { $in: keys }, deletedAt: null },
-    { ...options, projection: { _id: 1 } },
-  ));
+  const profiles = db.collection(User.collection.name);
+  const profileReference = { profilePhoto: { $in: keys } };
+  const profile = await profiles.findOne(profileReference, {
+    ...options, sort: { deletedAt: 1 }, projection: { deletedAt: 1 },
+  });
+  if (profile) return profile.deletedAt == null;
+
+  // Preserve legacy availability only when neither collection has a known reference.
+  const hiddenPost = await posts.findOne(postReference, { ...options, projection: { _id: 1 } });
+  return !hiddenPost;
 }
 
 /**
@@ -73,10 +82,10 @@ async function isPublicUpload(keys) {
  *     tags: [Uploads]
  *     summary: Read a saved image
  *     description: >-
- *       Existing image URLs do not change. An image referenced only by soft-deleted posts is not
- *       available from its direct URL, but the stored file is retained. Live post and active profile
- *       references keep shared images accessible. Files with no post references keep their prior
- *       availability. If visibility cannot be checked, file contents are not returned. Previously
+ *       Existing image URLs do not change. An image with only hidden references, such as a deleted
+ *       post or a deleted account's post or profile, is unavailable but the file is retained.
+ *       Visible post and active profile references keep shared images accessible. Files with no
+ *       known post or profile references keep their prior availability. If visibility cannot be checked, file contents are not returned. Previously
  *       downloaded or cached copies cannot be recalled.
  *     parameters:
  *       - in: path
@@ -106,7 +115,7 @@ async function isPublicUpload(keys) {
  *               interruptedRequest:
  *                 value: { status: fail, message: Request body was interrupted. }
  *       404:
- *         description: File not available, including a missing image or one only on deleted posts.
+ *         description: File not available, including a missing image or one with only hidden references.
  *         content:
  *           application/json:
  *             example: { status: fail, message: Route Not Found }
@@ -140,7 +149,7 @@ async function isPublicUpload(keys) {
  *       400:
  *         description: Invalid JSON request body, if one was submitted.
  *       404:
- *         description: File not available, including a missing image or one only on deleted posts.
+ *         description: File not available, including a missing image or one with only hidden references.
  *       413:
  *         description: JSON request body too large, if one was submitted.
  *       415:

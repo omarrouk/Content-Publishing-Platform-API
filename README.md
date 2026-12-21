@@ -71,9 +71,11 @@ Signing out, changing the password, or resetting the password invalidates earlie
 
 Use `PUT /api/v1/posts/{id}/like` to like a post or `DELETE /api/v1/posts/{id}/like` to unlike it. Repeating the same request leaves the same state. Both require sign-in and return `200` with the like or `like: null`, respectively.
 
+Both feeds omit posts by deleted accounts before paging, without changing the public feed's default shuffle. Likes and adding or editing comments on hidden posts return `404`. Account deletion retains posts, comments, likes, following records, and image files.
+
 Image uploads use multipart form data. Posts accept up to four images; a profile accepts one image. JPEG, PNG, and WebP are supported. Uploaded and saved images are limited to 5 MiB each. The API serves saved images from `/uploads`.
 
-A post image's link returns `404` if only soft-deleted posts reference it. The file stays on disk and becomes available again if a post referencing it is restored. A live post or active profile that shares the image keeps it available. Active images and ordinary stored files keep the same URLs; cached responses must be revalidated. The API cannot recall copies that were already downloaded.
+An image link returns `404` when its only references are hidden, such as deleted posts or posts and profiles belonging to deleted accounts. The file stays on disk. A visible post or active profile that shares the image keeps it available. Active images and files without known references keep the same URLs; cached responses must be revalidated. The API cannot recall copies that were already downloaded.
 
 Replacing a profile photo keeps the same upload URL format. After a confirmed change, the API removes the previous file if no user or post references it. An unconfirmed change, a shared file, or a cleanup failure leaves the previous file in place. Updating other profile fields does not change the photo.
 
@@ -96,4 +98,4 @@ With `mongod` installed locally on a system with Unix sockets, run:
 npm run test:integration
 ```
 
-If `mongod` is not on `PATH`, set `MONGOD_BIN` to its executable path. The test starts its own temporary MongoDB on a private socket and runs the API on loopback. It does not use your `.env`, database, or mail service. It checks signup, login, sign-out, password recovery with fake mail, posting, ownership and moderation, repeatable likes, and photo visibility and replacement. It removes its temporary resources afterward. Set `NODE_ENV=production` to check production responses; the default is development.
+If `mongod` is not on `PATH`, set `MONGOD_BIN` to its executable path. The test starts its own temporary MongoDB on a private socket and runs the API on loopback. It does not use your `.env`, database, or mail service. It checks signup, login, sign-out, password recovery with fake mail, posting, ownership and moderation, repeatable likes, photo replacement, and the visibility of posts and images after account deletion. It removes its temporary resources afterward. Set `NODE_ENV=production` to check production responses; the default is development.

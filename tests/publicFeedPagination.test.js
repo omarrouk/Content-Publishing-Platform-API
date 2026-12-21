@@ -20,16 +20,21 @@ test("the newest public feed orders tied posts consistently across pages", async
 
   // Run the real HTTP/controller/Mongoose query path, but replace DB I/O so
   // the default test command doesn't need a MongoDB process.
-  const find = t.mock.method(Post.collection, "find", (_filter, { sort, skip, limit }) => {
-    assert.deepEqual(sort, { createdAt: -1, _id: -1 });
+  const aggregate = t.mock.method(Post.collection, "aggregate", (pipeline, { readPreference }) => {
+    assert.equal(readPreference.mode ?? readPreference, "primary");
+    const [live, order, author, requiredAuthor, skip, limit] = pipeline;
+    assert.deepEqual(live, { $match: { deletedAt: null } });
+    assert.deepEqual(order, { $sort: { createdAt: -1, _id: -1 } });
+    assert.deepEqual(author.$lookup, {
+      from: User.collection.name, localField: "publisher", foreignField: "_id", as: "publisher",
+      pipeline: [{ $match: { deletedAt: null } }, { $project: { _id: 1, username: 1, firstName: 1, lastName: 1 } }],
+    });
+    assert.deepEqual(requiredAuthor, { $unwind: "$publisher" });
     const page = [...posts].sort((left, right) =>
       right.createdAt - left.createdAt || String(right._id).localeCompare(String(left._id)),
-    ).slice(skip, skip + limit);
+    ).slice(skip.$skip, skip.$skip + limit.$limit);
     return { toArray: async () => page };
   });
-  t.mock.method(User.collection, "find", () => ({
-    toArray: async () => [{ _id: publisher, username: "reader", firstName: "Test", lastName: "Reader" }],
-  }));
 
   const server = await new Promise((resolve, reject) => {
     const listener = app.listen(0, "127.0.0.1", () => resolve(listener));
@@ -42,8 +47,8 @@ test("the newest public feed orders tied posts consistently across pages", async
   const url = `http://127.0.0.1:${server.address().port}/api/v1/posts`;
   async function readPage(page, suffixes) {
     const response = await fetch(`${url}?newestFirst=true&page=${page}&limit=2`);
-    assert.equal(response.status, 200);
     const body = await response.json();
+    assert.equal(response.status, 200, body.message);
     assert.equal(body.length, suffixes.length);
     assert.deepEqual(body.posts.map((post) => post._id), suffixes.map((suffix) => String(objectId(suffix))));
   }
@@ -51,5 +56,5 @@ test("the newest public feed orders tied posts consistently across pages", async
   await readPage(1, ["003", "002"]);
   await readPage(2, ["001", "004"]);
   await readPage(1, ["003", "002"]);
-  assert.deepEqual(find.mock.calls.map(({ arguments: [, query] }) => [query.skip, query.limit]), [[0, 2], [2, 2], [0, 2]]);
+  assert.deepEqual(aggregate.mock.calls.map(({ arguments: [pipeline] }) => [pipeline.at(-2).$skip, pipeline.at(-1).$limit]), [[0, 2], [2, 2], [0, 2]]);
 });
