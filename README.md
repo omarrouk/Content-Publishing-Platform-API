@@ -69,6 +69,8 @@ For endpoints that require authentication, send the token returned by login in t
 
 Signing out, changing the password, or resetting the password invalidates earlier sessions for the account. Sign in again to receive a new session without waiting for a clock tick. Existing tokens can still be used until their normal expiry or the next invalidation. Update all serving instances before relying on the new behavior; old instances still use the earlier time check.
 
+Use `PUT /api/v1/posts/{id}/like` to like a post or `DELETE /api/v1/posts/{id}/like` to unlike it. Repeating the same request leaves the same state. Both require sign-in and return `200` with the like or `like: null`, respectively.
+
 Image uploads use multipart form data. Posts accept up to four images; a profile accepts one image. JPEG, PNG, and WebP are supported. Uploaded and saved images are limited to 5 MiB each. The API serves saved images from `/uploads`.
 
 A post image's link returns `404` if only soft-deleted posts reference it. The file stays on disk and becomes available again if a post referencing it is restored. A live post or active profile that shares the image keeps it available. Active images and ordinary stored files keep the same URLs; cached responses must be revalidated. The API cannot recall copies that were already downloaded.
@@ -94,4 +96,4 @@ With `mongod` installed locally on a system with Unix sockets, run:
 npm run test:integration
 ```
 
-If `mongod` is not on `PATH`, set `MONGOD_BIN` to its executable path. The test starts its own temporary MongoDB on a private socket and runs the API on loopback. It does not use your `.env`, database, or mail service. It checks signup, login, sign-out, password recovery with fake mail, posting, ownership and moderation, and photo visibility and replacement. It removes its temporary resources afterward. Set `NODE_ENV=production` to check production responses; the default is development.
+If `mongod` is not on `PATH`, set `MONGOD_BIN` to its executable path. The test starts its own temporary MongoDB on a private socket and runs the API on loopback. It does not use your `.env`, database, or mail service. It checks signup, login, sign-out, password recovery with fake mail, posting, ownership and moderation, repeatable likes, and photo visibility and replacement. It removes its temporary resources afterward. Set `NODE_ENV=production` to check production responses; the default is development.

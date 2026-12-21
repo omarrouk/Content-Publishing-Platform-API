@@ -149,36 +149,40 @@ exports.deleteMyPost = async (req, res, next) => {
   }
 };
 
-exports.toggleLike = async (req, res, next) => {
+async function likePairFor(req) {
+  const postId = req.params?.id;
+  if (!postId) throw new AppError("provide a post id", 400);
+
+  const post = await Post.findOne({ _id: postId }).select("_id").read("primary");
+  if (!post) throw new AppError("no post found with this id", 404);
+
   try {
-    const userId = req.user.id;
-    const postId = req.params?.id;
-    if (!postId) throw new AppError("provide a post id", 400);
+    await Like.ensurePairIndex();
+  } catch (error) {
+    throw new Error("Could not initialize the unique post-like index", { cause: error });
+  }
+  return { post: postId, user: req.user.id };
+}
 
-    const post = await Post.findOne({ _id: postId }).select("_id");
-    if (!post) throw new AppError("no post found with this id", 404);
-
-    try {
-      await Like.ensurePairIndex();
-    } catch (error) {
-      throw new Error("Could not initialize the unique post-like index", { cause: error });
-    }
-
-    let like = await Like.findOne({ user: userId, post: postId });
-
-    if (like) {
-      await Like.findByIdAndDelete(like.id);
-      like = null;
-    } else {
-      like = await Like.create({ user: userId, post: postId });
-    }
-
-    res.status(200).json({
-      status: "success",
-      message: "like toggled successfully",
-      //TODO remove like
-      like,
+exports.setLike = async (req, res, next) => {
+  try {
+    const pair = await likePairFor(req);
+    // The equality filter supplies the indexed fields on insert. Do not change those fields in the update.
+    const like = await Like.findOneAndUpdate(pair, { $setOnInsert: { __v: 0 } }, {
+      upsert: true,
+      returnDocument: "after",
     });
+    res.status(200).json({ status: "success", message: "post liked successfully", like });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.removeLike = async (req, res, next) => {
+  try {
+    const pair = await likePairFor(req);
+    await Like.deleteOne(pair);
+    res.status(200).json({ status: "success", message: "like removed successfully", like: null });
   } catch (error) {
     next(error);
   }

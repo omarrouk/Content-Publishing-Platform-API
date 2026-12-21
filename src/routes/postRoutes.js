@@ -660,154 +660,108 @@ router
 
 /**
  * @swagger
- * /api/v1/posts/{id}/toggle-like:
- *   post:
- *     tags:
- *       - Posts
- *     summary: Toggle like on a post
+ * /api/v1/posts/{id}/like:
+ *   put:
+ *     tags: [Posts]
  *     security:
  *       - bearerAuth: []
+ *     summary: Keep a post liked by the current user
+ *     description: Sets the current user's like state to liked. Repeating this request keeps the existing like instead of toggling it. No request body is needed.
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
- *         schema:
- *           type: string
- *           example: 66a1f0d8a2c6d5d8f1e9a444
+ *         schema: { type: string }
+ *         example: 66a1f0d8a2c6d5d8f1e9a444
  *     responses:
  *       200:
- *         description: Like toggled successfully
+ *         description: The current user likes the post.
  *         content:
  *           application/json:
- *             schema:
- *               type: object
- *               required: [status, message, like]
- *               properties:
- *                 status:
- *                   type: string
- *                   enum: [success]
- *                 message:
- *                   type: string
- *                 like:
- *                   type: object
- *                   nullable: true
- *                   description: Created like, or null if an existing like was removed.
- *                   required: [_id, user, post, __v]
- *                   properties:
- *                     _id:
- *                       type: string
- *                     user:
- *                       type: string
- *                     post:
- *                       type: string
- *                     __v:
- *                       type: integer
- *             examples:
- *               likeAdded:
- *                 value:
- *                   status: success
- *                   message: like toggled successfully
- *                   like:
- *                     _id: 66a1f0d8a2c6d5d8f1e9a555
- *                     user: 66a1f0d8a2c6d5d8f1e9a111
- *                     post: 66a1f0d8a2c6d5d8f1e9a444
- *                     __v: 0
- *               likeRemoved:
- *                 value:
- *                   status: success
- *                   message: like toggled successfully
- *                   like: null
+ *             example:
+ *               status: success
+ *               message: post liked successfully
+ *               like:
+ *                 _id: 66a1f0d8a2c6d5d8f1e9a555
+ *                 user: 66a1f0d8a2c6d5d8f1e9a111
+ *                 post: 66a1f0d8a2c6d5d8f1e9a444
+ *                 __v: 0
  *       400:
- *         description: Invalid post ID. Validation messages can vary.
+ *         description: Invalid post ID.
  *         content:
  *           application/json:
- *             schema:
- *               type: object
- *               required: [status, message]
- *               properties:
- *                 status:
- *                   type: string
- *                   enum: [fail]
- *                 message:
- *                   type: string
- *             example:
- *               status: fail
- *               message: Provide a valid id
- *       404:
- *         description: Post not found or deleted
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               required: [status, message]
- *               properties:
- *                 status:
- *                   type: string
- *                   enum: [fail]
- *                 message:
- *                   type: string
- *             example:
- *               status: fail
- *               message: no post found with this id
+ *             example: { status: fail, message: Provide a valid id }
  *       401:
- *         description: Missing, invalid, or expired token, unavailable account, or logged-out session.
+ *         description: A currently authenticated account is required.
  *         content:
  *           application/json:
- *             schema:
- *               type: object
- *               required: [status, message]
- *               properties:
- *                 status:
- *                   type: string
- *                   enum: [fail]
- *                 message:
- *                   type: string
  *             examples:
  *               missingToken:
- *                 summary: Bearer token is missing
- *                 value:
- *                   status: fail
- *                   message: missed token. please login
+ *                 value: { status: fail, message: missed token. please login }
  *               invalidToken:
- *                 summary: Bearer token is malformed
- *                 value:
- *                   status: fail
- *                   message: jwt malformed
+ *                 value: { status: fail, message: jwt malformed }
  *               expiredToken:
- *                 summary: Bearer token has expired
- *                 value:
- *                   status: fail
- *                   message: jwt expired
- *               accountUnavailable:
- *                 summary: The authenticated account no longer exists or was deleted
- *                 value:
- *                   status: fail
- *                   message: user is no longer exists
- *               loggedOut:
- *                 summary: Session was logged out
- *                 value:
- *                   status: fail
- *                   message: login and try again
- *       500:
- *         description: Unexpected server error. Internal details are not returned.
+ *                 value: { status: fail, message: jwt expired }
+ *               unavailableAccount:
+ *                 value: { status: fail, message: user is no longer exists }
+ *               loggedOutSession:
+ *                 value: { status: fail, message: login and try again }
+ *       404:
+ *         description: Post not found or deleted.
  *         content:
  *           application/json:
- *             schema:
- *               type: object
- *               required: [status, message]
- *               properties:
- *                 status:
- *                   type: string
- *                   enum: [error]
- *                 message:
- *                   type: string
+ *             example: { status: fail, message: no post found with this id }
+ *   delete:
+ *     tags: [Posts]
+ *     security:
+ *       - bearerAuth: []
+ *     summary: Keep a post unliked by the current user
+ *     description: Removes only the current user's like. Repeating this request still succeeds, with like set to null. No request body is needed.
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         example: 66a1f0d8a2c6d5d8f1e9a444
+ *     responses:
+ *       200:
+ *         description: The current user does not like the post.
+ *         content:
+ *           application/json:
  *             example:
- *               status: error
- *               message: Something went wrong!
+ *               status: success
+ *               message: like removed successfully
+ *               like: null
+ *       400:
+ *         description: Invalid post ID.
+ *         content:
+ *           application/json:
+ *             example: { status: fail, message: Provide a valid id }
+ *       401:
+ *         description: A currently authenticated account is required.
+ *         content:
+ *           application/json:
+ *             examples:
+ *               missingToken:
+ *                 value: { status: fail, message: missed token. please login }
+ *               invalidToken:
+ *                 value: { status: fail, message: jwt malformed }
+ *               expiredToken:
+ *                 value: { status: fail, message: jwt expired }
+ *               unavailableAccount:
+ *                 value: { status: fail, message: user is no longer exists }
+ *               loggedOutSession:
+ *                 value: { status: fail, message: login and try again }
+ *       404:
+ *         description: Post not found or deleted.
+ *         content:
+ *           application/json:
+ *             example: { status: fail, message: no post found with this id }
  */
 router
-  .route("/:id/toggle-like")
-  .post(validate(likeSchema.toggleLikeSchema), postController.toggleLike);
+  .route("/:id/like")
+  .put(validate(likeSchema.postLikeSchema), postController.setLike)
+  .delete(validate(likeSchema.postLikeSchema), postController.removeLike);
 
 /**
  * @swagger

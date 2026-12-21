@@ -1,12 +1,12 @@
 const Joi = require("joi");
 const { objectIdSchema } = require("./common");
 
-const toggleLikeSchema = {
+const postLikeSchema = {
   params: Joi.object({
     id: objectIdSchema,
   }),
 };
 
 module.exports = {
-  toggleLikeSchema,
+  postLikeSchema,
 };

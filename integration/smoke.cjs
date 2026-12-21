@@ -133,6 +133,9 @@ test("local API smoke", { timeout: 45_000 }, async (t) => {
       await t.test("ownership, moderation and image lifecycle", () =>
         require("./ownershipMedia.cjs")({ base, request, spec, owner: resumed }),
       );
+      await t.test("explicit repeatable like and unlike", () =>
+        require("./likeState.cjs")({ request, spec, owner: resumed, post: created.post }),
+      );
     } finally {
       emailUtils.sendEmail = sendEmail;
       delete process.env.JWT_SECRET;
