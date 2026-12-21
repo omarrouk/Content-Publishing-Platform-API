@@ -6,7 +6,7 @@ An Express and MongoDB API for publishing posts, following users, and interactin
 
 - Node.js 20.19 or newer and npm
 - A MongoDB instance for running the API
-- A SendGrid account only if you want to send password-recovery email
+- A SendGrid account only if you want to send password-recovery or account email-change messages
 
 The main dependencies are Express for HTTP, Mongoose for data access, Joi for request validation, Multer and Sharp for image uploads, and Swagger UI for the API reference.
 
@@ -24,11 +24,14 @@ The main dependencies are Express for HTTP, Mongoose for data access, Joi for re
    | --- | --- |
    | `MONGODB_URI` | MongoDB connection for the API. |
    | `JWT_SECRET` | Signing secret for login sessions. |
-   | `SENDGRID_API_KEY` | Sends password-recovery email through SendGrid. |
+   | `SENDGRID_API_KEY` | Sends password-recovery and email-change messages through SendGrid. |
+   | `SENDGRID_FROM_EMAIL` | Optional verified sender for these emails. If omitted or blank, the existing sender is used. |
    | `PORT` | Overrides the HTTP port. |
    | `NODE_ENV` | Controls which error details are shown. |
 
    `MONGODB_URI` and `JWT_SECRET` are required. The server starts listening only after the initial MongoDB connection succeeds. If startup fails, check the server log for the missing variable names or the connection failure. `SENDGRID_API_KEY` is optional for startup and required for sending email.
+
+   Configure `SENDGRID_FROM_EMAIL` only with an address already verified in your SendGrid account. Its format is checked when sending, not at startup.
 
    Keep `.env` out of Git.
 
