@@ -54,6 +54,19 @@ test("local API smoke", { timeout: 45_000 }, async (t) => {
         assert.equal(response.status, status, `${method} ${route}`);
         return response.json();
       }
+      async function expectReadiness(status) {
+        const response = await fetch(`${base}/ready`, { signal: AbortSignal.timeout(5000) });
+        assert.equal(response.status, status);
+        assert.equal(response.headers.get("cache-control"), "no-store");
+        assert.deepEqual(await response.json(), spec.paths["/ready"].get.responses[status].content["application/json"].example);
+        const head = await fetch(`${base}/ready`, { method: "HEAD", signal: AbortSignal.timeout(5000) });
+        assert.equal(head.status, status);
+        assert.equal(head.headers.get("cache-control"), "no-store");
+        assert.equal(await head.text(), "");
+      }
+      const liveness = { status: "success", message: "app works well." };
+      assert.deepEqual(await request("GET", "/health"), liveness);
+      await expectReadiness(200);
       function success(route, status, result, name) {
         const content = spec.paths[route].post.responses[status].content["application/json"];
         const shown = name ? content.examples[name].value : content.example;
@@ -121,6 +134,8 @@ test("local API smoke", { timeout: 45_000 }, async (t) => {
       );
       // Simulate loss of MongoDB after the HTTP server is already listening.
       await mongoose.disconnect();
+      await expectReadiness(503);
+      assert.deepEqual(await request("GET", "/health"), liveness);
       const unavailable = await fetch(`${base}/uploads/visibility-shared-post.png`, { signal: AbortSignal.timeout(5000) });
       assert.equal(unavailable.status, 503);
       assert.equal(unavailable.headers.get("cache-control"), "no-store");
@@ -130,6 +145,7 @@ test("local API smoke", { timeout: 45_000 }, async (t) => {
       await t.test("standalone MongoDB refuses only the guarded admin account operations", async () => {
         standalone = await disposableMongo(directory, false);
         await mongoose.connect(standalone.uri, { serverSelectionTimeoutMS: 5000 });
+        await expectReadiness(200);
         await require("./adminInvariant.cjs").verifyStandalone({ request, spec, mongoUri: standalone.uri });
       });
     } finally {

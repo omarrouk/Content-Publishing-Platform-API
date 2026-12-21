@@ -4,6 +4,7 @@ const userRoutes = require("./routes/userRoutes");
 const postRoutes = require("./routes/postRoutes");
 const commentRoutes = require("./routes/commentRoutes");
 const uploadRoutes = require("./routes/uploadRoutes");
+const readinessRoutes = require("./routes/readinessRoutes");
 const swaggerSpec = require("./config/swagger");
 const errorHandler = require("./middlewares/errorHandler");
 const AppError = require("./utils/AppError");
@@ -20,6 +21,8 @@ app.use("/health", (req, res) => {
     message: "app works well.",
   });
 });
+
+app.use("/ready", readinessRoutes);
 
 app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/posts", postRoutes);

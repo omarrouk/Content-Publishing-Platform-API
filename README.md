@@ -41,6 +41,8 @@ The main dependencies are Express for HTTP, Mongoose for data access, Joi for re
 
    `npm start` uses Nodemon to restart the server when files change. Open `/api-docs` on the running server for endpoint parameters, request examples, and response examples. After editing the API documentation, run `npm run build:docs` again and restart the server if needed. `/health` reports that the HTTP process is responding; it does not check MongoDB.
 
+`GET /ready` checks whether the configured MongoDB connection reaches an endpoint reporting primary write availability. It returns `200` when that check passes and `503` if the connection is unavailable, the check fails, or it exceeds 750 ms. It makes no database write and does not check email or other dependencies. Responses are not cached and contain no connection details. The `/health` behavior and hosting settings stay separate.
+
 On `SIGTERM`, the server stops accepting connections, waits for active HTTP requests to finish, and then closes MongoDB. The app does not impose its own shutdown timeout.
 
 ## Build and run on Render
