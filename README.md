@@ -94,4 +94,4 @@ With `mongod` installed locally on a system with Unix sockets, run:
 npm run test:integration
 ```
 
-If `mongod` is not on `PATH`, set `MONGOD_BIN` to its executable path. The test starts its own temporary MongoDB on a private socket and runs the API on loopback. It does not use your `.env`, database, or mail service. It checks signup, login, sign-out, password recovery with fake mail, and posting. It removes its temporary resources afterward. Set `NODE_ENV=production` to check production responses; the default is development.
+If `mongod` is not on `PATH`, set `MONGOD_BIN` to its executable path. The test starts its own temporary MongoDB on a private socket and runs the API on loopback. It does not use your `.env`, database, or mail service. It checks signup, login, sign-out, password recovery with fake mail, posting, ownership and moderation, and photo visibility and replacement. It removes its temporary resources afterward. Set `NODE_ENV=production` to check production responses; the default is development.

@@ -44,7 +44,7 @@ function closeHttp(server) {
   });
 }
 
-test("local API smoke: session, normal posting and password recovery", { timeout: 45_000 }, async () => {
+test("local API smoke", { timeout: 45_000 }, async (t) => {
   for (const name of ["MONGODB_URI", "JWT_SECRET", "SENDGRID_API_KEY"]) {
     assert.ok(!(name in process.env), `Unsafe test environment: ${name} must not be inherited`);
   }
@@ -78,13 +78,13 @@ test("local API smoke: session, normal posting and password recovery", { timeout
       server = await listen(require("../src/app"));
       const spec = require("../src/config/swagger");
       const base = `http://127.0.0.1:${server.address().port}`;
-      async function request(method, route, { input, token, status = 200 } = {}) {
+      async function request(method, route, { input, form, token, status = 200 } = {}) {
         const headers = {};
         if (input !== undefined) headers["content-type"] = "application/json";
         if (token) headers.authorization = `Bearer ${token}`;
         const response = await fetch(`${base}${route}`, {
           method, headers, signal: AbortSignal.timeout(5000),
-          body: input === undefined ? undefined : JSON.stringify(input),
+          body: form ?? (input === undefined ? undefined : JSON.stringify(input)),
         });
         assert.equal(response.status, status, `${method} ${route}`);
         return response.json();
@@ -130,6 +130,9 @@ test("local API smoke: session, normal posting and password recovery", { timeout
       success(login, 200, resumed);
       assert.equal(resumed.user._id, first.user._id);
       await request("GET", following, { token: resumed.token });
+      await t.test("ownership, moderation and image lifecycle", () =>
+        require("./ownershipMedia.cjs")({ base, request, spec, owner: resumed }),
+      );
     } finally {
       emailUtils.sendEmail = sendEmail;
       delete process.env.JWT_SECRET;
