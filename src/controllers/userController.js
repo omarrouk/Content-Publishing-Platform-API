@@ -10,6 +10,9 @@ const { withUploadedImages, removeUnusedProfilePhoto } = require("../utils/image
 exports.getUserById = async (req, res, next) => {
   try {
     const userId = req.params.id;
+    const { page, limit } = req.validatedQuery;
+    const skip = (page - 1) * limit;
+    if (!Number.isSafeInteger(skip)) throw new AppError("Page is too large", 400);
 
     if (!mongoose.isValidObjectId(userId)) {
       throw new AppError("provide a valid Id", 400);
@@ -17,19 +20,20 @@ exports.getUserById = async (req, res, next) => {
 
     const user = await User.findById(userId).select(
       "-email -loggedOutAt -resetPasswordToken -resetPasswordTokenExpiredAt -createdAt -deletedAt -__v",
-    );
+    ).read("primary");
     if (!user) throw new AppError("no user found with this id", 404);
 
-    const posts = await Post.find({ publisher: userId }).sort({
-      createdAt: -1,
-      _id: -1,
-    });
+    const visiblePosts = { publisher: userId, deletedAt: { $eq: null } };
+    const [posts, numOfPosts] = await Promise.all([
+      Post.find(visiblePosts).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).read("primary"),
+      Post.countDocuments(visiblePosts).read("primary"),
+    ]);
 
     res.status(200).json({
       status: "success",
       message: "user account fetched successfully",
       user,
-      numOfPosts: posts.length,
+      numOfPosts,
       posts,
     });
   } catch (error) {

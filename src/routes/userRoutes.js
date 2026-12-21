@@ -394,7 +394,10 @@ router.post("/logout", auth.protect, authController.logout);
  *     tags:
  *       - Users
  *     summary: Get a user profile by id
- *     description: Posts are listed newest first by creation time, then by descending post ID when times match.
+ *     description: >-
+ *       Posts are listed newest first by creation time, then by descending post ID when times match.
+ *       numOfPosts counts all visible posts on the profile, not just those on the requested page.
+ *       A page beyond the last result returns an empty posts array and the same total.
  *     parameters:
  *       - in: path
  *         name: id
@@ -402,6 +405,12 @@ router.post("/logout", auth.protect, authController.logout);
  *         schema:
  *           type: string
  *           example: 66a1f0d8a2c6d5d8f1e9a111
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer, minimum: 1, default: 1 }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer, minimum: 1, maximum: 100, default: 10 }
  *     responses:
  *       200:
  *         description: User fetched successfully
@@ -409,7 +418,7 @@ router.post("/logout", auth.protect, authController.logout);
  *           application/json:
  *             example:
  *               status: success
- *               message: user account fitched successfully
+ *               message: user account fetched successfully
  *               user:
  *                 _id: 66a1f0d8a2c6d5d8f1e9a111
  *                 username: john_doe
@@ -420,7 +429,7 @@ router.post("/logout", auth.protect, authController.logout);
  *               numOfPosts: 1
  *               posts:
  *                 - _id: 69f0a47ec8aa4d2f6e132b34
- *                   publisher: 69f06ef08eb799c49065425e
+ *                   publisher: 66a1f0d8a2c6d5d8f1e9a111
  *                   text: this is text 3
  *                   photos: []
  *                   editedAt: null
@@ -428,12 +437,18 @@ router.post("/logout", auth.protect, authController.logout);
  *                   createdAt: 2026-04-28T12:13:50.343Z
  *                   __v: 0
  *       400:
- *         description: Invalid user id format
+ *         description: Invalid user ID, page or limit.
  *         content:
  *           application/json:
- *             example:
- *               status: fail
- *               message: Provide a valid id
+ *             examples:
+ *               invalidId:
+ *                 value: { status: fail, message: Provide a valid id }
+ *               invalidPage:
+ *                 value: { status: fail, message: Page must be at least 1 }
+ *               invalidLimit:
+ *                 value: { status: fail, message: Limit must be at most 100 }
+ *               offsetTooLarge:
+ *                 value: { status: fail, message: Page is too large }
  *       404:
  *         description: User not found
  *         content:
@@ -444,7 +459,7 @@ router.post("/logout", auth.protect, authController.logout);
  */
 router.get(
   "/:id",
-  validate({ params: userSchema.userIdSchema }),
+  validate({ params: userSchema.userIdSchema, query: userSchema.userProfileQuerySchema }),
   userController.getUserById,
 );
 
