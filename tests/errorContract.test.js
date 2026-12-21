@@ -119,7 +119,9 @@ test("development and production share an HTTP error contract except for diagnos
 
 test("Swagger documents production error messages and never includes stack", () => {
   assert.doesNotMatch(JSON.stringify(swaggerSpec), /\bstack\b/);
-  const operations = Object.values(swaggerSpec.paths).flatMap(Object.values);
+  const operations = Object.entries(swaggerSpec.paths)
+    .filter(([path]) => path.startsWith("/api/v1/"))
+    .flatMap(([, operations]) => Object.values(operations));
   for (const { responses } of operations) {
     const { examples } = responses[400].content["application/json"];
     assert.equal(examples.invalidJson.value.message, "Invalid JSON body.");
@@ -136,4 +138,16 @@ test("Swagger documents production error messages and never includes stack", () 
       assert.equal(example.status, "error");
     }
   }
+});
+
+
+test("Swagger documents public photo availability for GET and HEAD", () => {
+  const { get, head } = swaggerSpec.paths["/uploads/{filename}"];
+  assert.deepEqual(Object.keys(get.responses).sort(), Object.keys(head.responses).sort());
+  assert.equal(get.responses[404].content["application/json"].example.message, "Route Not Found");
+  assert.equal(
+    get.responses[503].content["application/json"].example.message,
+    "Image availability could not be checked.",
+  );
+  assert.ok(Object.values(head.responses).every((response) => !response.content));
 });

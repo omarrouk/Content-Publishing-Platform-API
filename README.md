@@ -48,6 +48,10 @@ For endpoints that require authentication, send the token returned by login in t
 
 Image uploads use multipart form data. Posts accept up to four images; a profile accepts one image. JPEG, PNG, and WebP are supported. Uploaded and saved images are limited to 5 MiB each. The API serves saved images from `/uploads`.
 
+A post image's link returns `404` if only soft-deleted posts reference it. The file stays on disk and becomes available again if a post referencing it is restored. A live post or active profile that shares the image keeps it available. Active images and ordinary stored files keep the same URLs; cached responses must be revalidated. The API cannot recall copies that were already downloaded.
+
+`GET` returns the file contents. `HEAD` reports the same availability without a body. If the server cannot check visibility in MongoDB, image requests return `503` temporarily without any image data.
+
 ## Tests
 
 ```bash

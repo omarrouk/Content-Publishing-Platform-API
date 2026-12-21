@@ -34,6 +34,8 @@ const postSchema = new mongoose.Schema({
   },
 });
 
+postSchema.index({ photos: 1, deletedAt: 1 });
+
 postSchema.pre(/^find/, function () {
   try {
     if (!this.getOptions().withDeleted) {
