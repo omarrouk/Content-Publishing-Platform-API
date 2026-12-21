@@ -3,6 +3,7 @@ const crypto = require("crypto");
 const { Error: MongooseError } = require("mongoose");
 const User = require("../models/userModel");
 const jwtUtils = require("../utils/jwtUtils");
+const { sessionPayload, sessionInvalidationUpdate, invalidateDocumentSessions } = require("../utils/sessionState");
 const emailUtils = require("../utils/emailUtils");
 const AppError = require("../utils/AppError");
 const { withUploadedImages } = require("../utils/imageUploads");
@@ -34,7 +35,7 @@ exports.signup = async (req, res, next) => {
       }),
     );
 
-    const token = jwtUtils.signToken({ id: user._id });
+    const token = jwtUtils.signToken(sessionPayload(user));
 
     user.password = undefined;
 
@@ -58,7 +59,7 @@ exports.login = async (req, res, next) => {
 
     if (!password) throw new AppError("password is required for login", 400);
 
-    const user = await User.findOne({ email }).select("+password");
+    const user = await User.findOne({ email }).select("+password +sessionGeneration").read("primary");
 
     if (!user) throw new AppError("wrong email or password", 401);
 
@@ -69,7 +70,7 @@ exports.login = async (req, res, next) => {
 
     if (!isRightPassword) throw new AppError("wrong email or password", 401);
 
-    const token = jwtUtils.signToken({ id: user._id });
+    const token = jwtUtils.signToken(sessionPayload(user));
 
     user.password = undefined;
 
@@ -91,9 +92,7 @@ exports.logout = async (req, res, next) => {
 
     const user = await User.findByIdAndUpdate(
       userId,
-      {
-        loggedOutAt: Date.now(),
-      },
+      sessionInvalidationUpdate(),
       {
         returnDocument: "after",
       },
@@ -176,7 +175,7 @@ exports.resetMyPassword = async (req, res, next) => {
       .update(resetToken)
       .digest("hex");
 
-    const user = await User.findOne({ resetPasswordToken: hashedResetToken });
+    const user = await User.findOne({ resetPasswordToken: hashedResetToken }).select("+sessionGeneration");
     if (!user || user.resetPasswordToken !== hashedResetToken)
       throw new AppError("reset token is invalid", 400);
 
@@ -193,7 +192,7 @@ exports.resetMyPassword = async (req, res, next) => {
     user.password = newPassword;
     user.resetPasswordToken = null;
     user.resetPasswordTokenExpiredAt = null;
-    user.loggedOutAt = Date.now();
+    invalidateDocumentSessions(user);
     try {
       await user.save();
     } catch (error) {

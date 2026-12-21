@@ -4,6 +4,7 @@ const { Types } = require("mongoose");
 const User = require("../models/userModel");
 const AppError = require("../utils/AppError");
 const emailUtils = require("../utils/emailUtils");
+const { getSessionGeneration, sessionGenerationCondition } = require("../utils/sessionState");
 
 const changeLifetimeMs = 15 * 60 * 1000;
 const validateUpdates = { runValidators: true, writeConcern: { w: "majority" } };
@@ -12,6 +13,8 @@ const matches = (expected, actual) => /^[a-f0-9]{64}$/.test(expected ?? "") && t
   Buffer.from(expected, "hex"), Buffer.from(actual, "hex"),
 );
 const logoutEpoch = (user) => user?.loggedOutAt?.getTime() ?? null;
+const sameSessionState = (left, right) => logoutEpoch(left) === logoutEpoch(right) &&
+  getSessionGeneration(left) === getSessionGeneration(right);
 const invalidProof = () => new AppError("Email confirmation is invalid or has expired.", 400);
 const safeFailure = () => new AppError("Something went wrong!", 500);
 const reauthenticate = () => new AppError("Current password is incorrect or the session has changed.", 401);
@@ -34,8 +37,8 @@ const emailFor = (to, proof, current) => ({
 exports.requestChange = async (req, res, next) => {
   try {
     const { currentPassword, newEmail } = req.body;
-    const user = await User.findById(req.user.id).select("email loggedOutAt +password").read("primary");
-    if (!user || logoutEpoch(user) !== logoutEpoch(req.user) ||
+    const user = await User.findById(req.user.id).select("email loggedOutAt +password +sessionGeneration").read("primary");
+    if (!user || !sameSessionState(user, req.user) ||
         !await bcrypt.compare(currentPassword, user.password)) throw reauthenticate();
     if (newEmail === user.email) throw new AppError("Use a different email address.", 400);
 
@@ -44,10 +47,14 @@ exports.requestChange = async (req, res, next) => {
     if (oldCode === newCode) throw safeFailure();
     const requestId = new Types.ObjectId();
     const expiresAt = new Date(Date.now() + changeLifetimeMs);
-    const account = { _id: user._id, email: user.email, loggedOutAt: user.loggedOutAt ?? null, deletedAt: null };
+    const account = {
+      _id: user._id, email: user.email, loggedOutAt: user.loggedOutAt ?? null, deletedAt: null,
+      sessionGeneration: sessionGenerationCondition(user),
+    };
     const started = await User.updateOne({ ...account, password: user.password }, {
       $set: { pendingEmailChange: {
         requestId, newEmail, expiresAt, ready: false, authorizedLogoutAt: user.loggedOutAt ?? null,
+        authorizedSessionGeneration: getSessionGeneration(user),
         oldProof: fingerprint(oldCode), newProof: fingerprint(newCode),
       } },
     }, validateUpdates);
@@ -76,10 +83,10 @@ exports.confirmChange = async (req, res, next) => {
     const submitted = fingerprint(req.body.confirmation);
     // A concurrent proof can change the pending record once. Re-read on confirmed no-match only.
     for (let attempt = 0; attempt < 3; attempt++) {
-      const user = await User.findById(req.user.id).select("email loggedOutAt +pendingEmailChange").read("primary");
+      const user = await User.findById(req.user.id).select("email loggedOutAt +pendingEmailChange +sessionGeneration").read("primary");
       const pending = user?.pendingEmailChange;
       if (!pending?.ready || pending.expiresAt <= new Date()) throw invalidProof();
-      if (logoutEpoch(user) !== logoutEpoch(req.user) ||
+      if (!sameSessionState(user, req.user) || getSessionGeneration(user) !== pending.authorizedSessionGeneration ||
           logoutEpoch(user) !== (pending.authorizedLogoutAt?.getTime() ?? null)) {
         throw invalidProof();
       }
@@ -90,6 +97,7 @@ exports.confirmChange = async (req, res, next) => {
       const finalProof = pending[other] === null;
       const predicate = {
         _id: user._id, email: user.email, deletedAt: null, loggedOutAt: user.loggedOutAt ?? null,
+        sessionGeneration: sessionGenerationCondition(user),
         "pendingEmailChange.requestId": pending.requestId,
         "pendingEmailChange.ready": true, "pendingEmailChange.expiresAt": { $gt: new Date() },
         [`pendingEmailChange.${side}`]: submitted, [`pendingEmailChange.${other}`]: pending[other],

@@ -9,6 +9,7 @@ const pendingEmailChangeSchema = new mongoose.Schema({
   expiresAt: { type: Date, required: true },
   ready: { type: Boolean, required: true },
   authorizedLogoutAt: { type: Date, default: null },
+  authorizedSessionGeneration: { type: Number, default: 0 },
   oldProof: { type: String, default: null },
   newProof: { type: String, default: null },
 }, { _id: false });
@@ -70,6 +71,7 @@ const userSchema = new mongoose.Schema({
     type: Date,
     default: null,
   },
+  sessionGeneration: { type: Number, default: 0, min: 0, validate: Number.isSafeInteger, select: false },
   pendingEmailChange: { type: pendingEmailChangeSchema, select: false },
   resetPasswordToken: {
     type: String,
@@ -91,6 +93,7 @@ const userSchema = new mongoose.Schema({
 
 userSchema.set("toJSON", {
   transform(_document, result) {
+    delete result.sessionGeneration;
     delete result.pendingEmailChange;
     delete result.resetPasswordToken;
     delete result.resetPasswordTokenExpiredAt;

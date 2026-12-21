@@ -4,6 +4,7 @@ const User = require("../models/userModel");
 const Post = require("../models/postModel");
 const Follow = require("../models/followModel");
 const AppError = require("../utils/AppError");
+const { invalidateDocumentSessions } = require("../utils/sessionState");
 const { withUploadedImages, removeUnusedProfilePhoto } = require("../utils/imageUploads");
 
 exports.getUserById = async (req, res, next) => {
@@ -170,7 +171,7 @@ exports.changeMyPassword = async (req, res, next) => {
       throw new AppError("can`t use the same password", 400);
 
     const userId = req.user.id;
-    const user = await User.findById(userId).select("+password");
+    const user = await User.findById(userId).select("+password +sessionGeneration");
 
     const isCurrentPassword = await bcrypt.compare(
       currentPassword,
@@ -181,7 +182,7 @@ exports.changeMyPassword = async (req, res, next) => {
       throw new AppError("current password is wrong", 401);
 
     user.password = newPassword;
-    user.loggedOutAt = Date.now();
+    invalidateDocumentSessions(user);
     await user.save();
 
     res.status(200).json({

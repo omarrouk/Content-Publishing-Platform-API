@@ -156,11 +156,12 @@ test("password reset accepts the credential only from the JSON body", async (t) 
   const account = {
     resetPasswordToken: fixtureDigest,
     resetPasswordTokenExpiredAt: Date.now() + 60_000,
+    $inc: (name, amount) => { assert.equal(name, "sessionGeneration"); assert.equal(amount, 1); },
     save,
   };
-  const find = t.mock.method(User, "findOne", async ({ resetPasswordToken }) => (
-    resetPasswordToken === fixtureDigest ? account : null
-  ));
+  const find = t.mock.method(User, "findOne", ({ resetPasswordToken }) => ({
+    select: async () => resetPasswordToken === fixtureDigest ? account : null,
+  }));
 
   const server = await new Promise((resolve, reject) => {
     const listener = app.listen(0, "127.0.0.1", () => resolve(listener));
@@ -235,7 +236,7 @@ test("reset saves the password and consumes the expected recovery record togethe
     resetPasswordTokenExpiredAt: expiresAt,
     deletedAt: null,
   };
-  t.mock.method(User, "findOne", async () => User.hydrate(storedUser));
+  t.mock.method(User, "findOne", () => ({ select: async () => User.hydrate(storedUser) }));
   let matchedCount = 1;
   const write = t.mock.method(User.collection, "updateOne", async (filter, update) => {
     assert.ok(filter._id.equals(id));
@@ -245,6 +246,7 @@ test("reset saves the password and consumes the expected recovery record togethe
     assert.equal(update.$set.resetPasswordToken, null);
     assert.equal(update.$set.resetPasswordTokenExpiredAt, null);
     assert.ok(update.$set.loggedOutAt instanceof Date);
+    assert.equal(update.$inc.sessionGeneration, 1);
     assert.ok(typeof update.$set.password === "string" && update.$set.password !== newPassword, "Password save hook did not run");
     return { acknowledged: true, matchedCount, modifiedCount: matchedCount };
   });
@@ -321,13 +323,14 @@ test("unexpected password reset failures change only the production log entry", 
   const user = {
     resetPasswordToken: fingerprint,
     resetPasswordTokenExpiredAt: new Date(Date.now() + 60_000),
+    $inc: () => {},
     save: async () => { throw storageError; },
   };
-  t.mock.method(User, "findOne", async () => {
+  t.mock.method(User, "findOne", () => ({ select: async () => {
     if (stage === "lookup") throw storageError;
     if (stage === "save") return user;
     return null;
-  });
+  } }));
   const request = async () => {
     const reply = {};
     const req = { body: { resetToken: fixture, newPassword: "SyntheticFixture3!" } };

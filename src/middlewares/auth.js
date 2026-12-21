@@ -1,6 +1,7 @@
 const jwtUtils = require("../utils/jwtUtils");
 const User = require("../models/userModel");
 const AppError = require("../utils/AppError");
+const { isCurrentSession } = require("../utils/sessionState");
 
 exports.protect = async (req, res, next) => {
   let token;
@@ -13,13 +14,13 @@ exports.protect = async (req, res, next) => {
   try {
     const decoded = jwtUtils.verifyToken(token);
 
-    const user = await User.findById(decoded.id);
+    const user = await User.findById(decoded.id).select("+sessionGeneration").read("primary");
 
     if (!user) {
       throw new AppError("user is no longer exists", 401);
     }
 
-    if (user.loggedOutAt && user.loggedOutAt.getTime() / 1000 > decoded.iat) {
+    if (!isCurrentSession(decoded, user)) {
       throw new AppError("login and try again", 401);
     }
 
