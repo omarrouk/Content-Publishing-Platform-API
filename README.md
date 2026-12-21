@@ -18,7 +18,7 @@ The main dependencies are Express for HTTP, Mongoose for data access, Joi for re
    npm ci
    ```
 
-2. Create a local `.env` file. Set the variables for the features you want to use:
+2. If you do not already have a local `.env`, copy [`.env.example`](.env.example) to `.env`. The example leaves credentials blank. Fill in the required values privately in `.env`; keep any existing `.env` rather than replacing it. The app reads these settings:
 
    | Variable | Purpose |
    | --- | --- |
