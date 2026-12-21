@@ -79,6 +79,8 @@ Both feeds omit posts by deleted accounts before paging, without changing the pu
 
 Read a post's comments with `GET /api/v1/posts/{id}/comments` after signing in. It returns the newest visible comments first, 10 by default and up to 100 with `limit`. If `nextCursor` is not null, pass it as the `cursor` query parameter on the next request for that post. Deleted comments and comments by deleted accounts are excluded. A post with no visible comments returns an empty list; an unavailable post returns `404`. The response does not include a total count or private author fields.
 
+Post text must be nonblank and at most 5000 UTF-16 code units after trimming leading and trailing whitespace, for both creation and edits. A simple emoji such as 😀 counts as two units. Longer text is rejected with `400`, never cut off. Existing text is not changed. Multipart request and image limits are separate and unchanged.
+
 Image uploads use multipart form data. Posts accept up to four images; a profile accepts one image. JPEG, PNG, and WebP are supported. Uploaded and saved images are limited to 5 MiB each. The API serves saved images from `/uploads`.
 
 An image link returns `404` when its only references are hidden, such as deleted posts or posts and profiles belonging to deleted accounts. The file stays on disk. A visible post or active profile that shares the image keeps it available. Active images and files without known references keep the same URLs; cached responses must be revalidated. The API cannot recall copies that were already downloaded.
@@ -104,4 +106,4 @@ With `mongod` installed locally on a system with Unix sockets, run:
 npm run test:integration
 ```
 
-If `mongod` is not on `PATH`, set `MONGOD_BIN` to its executable path. The test starts its own temporary MongoDB on a private socket and runs the API on loopback. It does not use your `.env`, database, or mail service. It checks signup, login, sign-out, password recovery with fake mail, posting, ownership and moderation, repeatable likes and their read views, paginated comment and public profile reading, photo replacement, and the visibility of posts and images after account deletion. It removes its temporary resources afterward. Set `NODE_ENV=production` to check production responses; the default is development.
+If `mongod` is not on `PATH`, set `MONGOD_BIN` to its executable path. The test starts its own temporary MongoDB on a private socket and runs the API on loopback. It does not use your `.env`, database, or mail service. It checks signup, login, sign-out, password recovery with fake mail, posting, ownership and moderation, repeatable likes and their read views, paginated comment and public profile reading, post text limits, photo replacement, and the visibility of posts and images after account deletion. It removes its temporary resources afterward. Set `NODE_ENV=production` to check production responses; the default is development.

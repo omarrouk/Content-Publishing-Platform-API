@@ -99,7 +99,7 @@ exports.editMyPost = async (req, res, next) => {
         text: updatedText,
         editedAt: Date.now(),
       },
-      { returnDocument: "after" },
+      { returnDocument: "after", runValidators: true },
     );
 
     if (!post)

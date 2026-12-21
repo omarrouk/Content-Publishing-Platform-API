@@ -64,10 +64,12 @@ module.exports = async function profilePaging({ request, spec, owner }) {
   assert.ok(!winner.includes('"stage":"SORT"'), winner);
   assert.equal(plan.executionStats.nReturned, 3);
 
-  // These individual fixture texts fit today's multipart field limit. Together
-  // the page exceeds MongoDB's single BSON document limit and must still work.
+  // These are existing posts from before the text cap, seeded without new-write
+  // validators. Their page exceeds MongoDB's single BSON document limit.
   const largeText = "a".repeat(950 * 1024);
-  await Post.insertMany(Array.from({ length: 18 }, () => ({ publisher: empty._id, text: largeText })));
+  await Post.collection.insertMany(Array.from({ length: 18 }, () => ({
+    publisher: empty._id, text: largeText, createdAt: at, deletedAt: null,
+  })));
   const large = await request("GET", `${accounts}/${empty.id}?limit=100`);
   assert.equal(large.numOfPosts, 18);
   assert.equal(large.posts.length, 18);

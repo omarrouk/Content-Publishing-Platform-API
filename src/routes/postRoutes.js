@@ -137,7 +137,8 @@ router.use(auth.protect);
  *               text:
  *                 type: string
  *                 minLength: 1
- *                 description: Leading and trailing whitespace is removed. The text must be nonblank after trimming.
+ *                 maxLength: 5000
+ *                 description: Nonblank text, at most 5000 UTF-16 code units after trimming outer whitespace. A simple emoji such as 😀 counts as two.
  *                 example: This is my first post in the platform.
  *               photos:
  *                 type: array
@@ -208,6 +209,11 @@ router.use(auth.protect);
  *                 value:
  *                   status: fail
  *                   message: Post text is required
+ *               textTooLong:
+ *                 summary: Trimmed text exceeds 5000 UTF-16 code units
+ *                 value:
+ *                   status: fail
+ *                   message: Post text must not exceed 5000 characters
  *               unsupportedImageFormat:
  *                 summary: Unsupported image format
  *                 value:
@@ -511,6 +517,9 @@ router.delete(
  *             properties:
  *               text:
  *                 type: string
+ *                 minLength: 1
+ *                 maxLength: 5000
+ *                 description: Nonblank replacement text, at most 5000 UTF-16 code units after trimming outer whitespace. A simple emoji such as 😀 counts as two.
  *                 example: Updated text for my post.
  *     responses:
  *       200:
@@ -544,6 +553,11 @@ router.delete(
  *                 value:
  *                   status: fail
  *                   message: Post text is required
+ *               textTooLong:
+ *                 summary: Trimmed text exceeds 5000 UTF-16 code units
+ *                 value:
+ *                   status: fail
+ *                   message: Post text must not exceed 5000 characters
  *               invalidPostId:
  *                 summary: Post id fails validation
  *                 value:

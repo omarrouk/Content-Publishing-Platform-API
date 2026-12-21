@@ -148,6 +148,9 @@ test("local API smoke", { timeout: 45_000 }, async (t) => {
       await t.test("public profile post pagination with independent totals", () =>
         require("./profilePaging.cjs")({ request, spec, owner: resumed }),
       );
+      await t.test("Unicode post text length, photos and existing long text", () =>
+        require("./postTextLength.cjs")({ request, spec, owner: resumed }),
+      );
       // Run last: this simulates loss of MongoDB after the HTTP server is already listening.
       await mongoose.disconnect();
       const unavailable = await fetch(`${base}/uploads/visibility-shared-post.png`, { signal: AbortSignal.timeout(5000) });

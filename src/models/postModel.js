@@ -10,6 +10,7 @@ const postSchema = new mongoose.Schema({
     type: String,
     trim: true,
     minlength: [1, "Post must contain one or more characters"],
+    maxlength: [5000, "Post text must not exceed 5000 characters"],
     required: [true, "Provide text to your post"],
   },
   photos: {

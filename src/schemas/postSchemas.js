@@ -1,8 +1,10 @@
 const Joi = require("joi");
 const { objectIdSchema, stringFieldSchema, requiredBody } = require("./common");
 
+const postTextSchema = stringFieldSchema("Post text", { min: 1, max: 5000, required: true });
+
 const createPostSchema = requiredBody({
-  text: stringFieldSchema("Post text", { min: 1, required: true }),
+  text: postTextSchema,
 });
 
 const getPostsQuerySchema = Joi.object({
@@ -27,7 +29,7 @@ const editPostSchema = {
     id: objectIdSchema,
   }),
   body: Joi.object({
-    text: stringFieldSchema("Post text", { min: 1, required: true }),
+    text: postTextSchema,
   }),
 };
 
