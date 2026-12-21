@@ -990,7 +990,7 @@ router
  *                   status: fail
  *                   message: provide the updated comment updatedText
  *       404:
- *         description: Comment not found or not owned by user
+ *         description: Comment not found or not owned by the user, or its post is missing or deleted.
  *         content:
  *           application/json:
  *             example:

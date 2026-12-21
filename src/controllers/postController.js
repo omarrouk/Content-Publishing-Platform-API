@@ -224,6 +224,9 @@ exports.editMyComment = async (req, res, next) => {
       throw new AppError("provide the updated comment updatedText", 400);
 
     const userId = req.user.id;
+    const notFound = "no comment found. check the entered data";
+    const post = await Post.findOne({ _id: postId }).select("_id").read("primary");
+    if (!post) throw new AppError(notFound, 404);
 
     const comment = await Comment.findOneAndUpdate(
       {
@@ -241,7 +244,7 @@ exports.editMyComment = async (req, res, next) => {
     );
 
     if (!comment)
-      throw new AppError("no comment found. check the entered data", 404);
+      throw new AppError(notFound, 404);
 
     res.status(200).json({
       status: "success",
