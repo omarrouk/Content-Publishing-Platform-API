@@ -2,6 +2,7 @@ const Joi = require("joi");
 const {
   objectIdSchema,
   passwordSchema,
+  passwordFieldSchema,
   emailSchema,
   stringFieldSchema,
   requiredBody,
@@ -15,11 +16,7 @@ const updateProfileSchema = Joi.object({
   lastName: stringFieldSchema("Last name", { min: 3, max: 50 }),
 });
 
-const currentPasswordSchema = stringFieldSchema("Current password", {
-  min: 8,
-  max: 72,
-  required: true,
-});
+const currentPasswordSchema = passwordFieldSchema("Current password");
 
 const requestEmailChangeSchema = requiredBody({ currentPassword: currentPasswordSchema, newEmail: emailSchema });
 const confirmEmailChangeSchema = requiredBody({

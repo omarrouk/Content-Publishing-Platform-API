@@ -1,5 +1,6 @@
 const Joi = require("joi");
 const usernamePolicy = require("../utils/usernamePolicy");
+const passwordPolicy = require("../utils/passwordPolicy");
 
 const objectIdSchema = Joi.string().hex().length(24).required().messages({
   "string.hex": "Provide a valid id",
@@ -7,11 +8,26 @@ const objectIdSchema = Joi.string().hex().length(24).required().messages({
   "any.required": "Provide a valid id",
 });
 
-const passwordSchema = Joi.string().trim().min(8).max(72).required().messages({
-  "string.min": "Password must be at least 8 characters long",
-  "string.max": "Password must not exceed 72 characters",
-  "any.required": "Password is required",
-});
+const passwordFieldSchema = (label = "Password") => Joi.string()
+  .max(passwordPolicy.maxUtf8Bytes, "utf8")
+  .custom((value, helpers) => {
+    // Preserve the existing minimum without changing the value passed to the controller.
+    if (value.trim().length < passwordPolicy.minLength) {
+      return helpers.error("string.min", { limit: passwordPolicy.minLength });
+    }
+    return value;
+  })
+  .required()
+  .messages({
+    ...(label === "Password" ? {} : {
+      "string.base": `${label} must be a string`,
+      "string.empty": `${label} is required`,
+    }),
+    "string.min": `${label} must be at least ${passwordPolicy.minLength} characters long`,
+    "string.max": passwordPolicy.byteLimitMessage(label),
+    "any.required": `${label} is required`,
+  });
+const passwordSchema = passwordFieldSchema();
 
 const emailSchema = Joi.string()
   .email({ tlds: { allow: false } })
@@ -55,6 +71,7 @@ module.exports = {
   requiredBody,
   objectIdSchema,
   passwordSchema,
+  passwordFieldSchema,
   emailSchema,
   stringFieldSchema,
   usernameSchema,

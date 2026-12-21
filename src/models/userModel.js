@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const validator = require("validator");
 const bcrypt = require("bcryptjs");
 const usernamePolicy = require("../utils/usernamePolicy");
+const passwordPolicy = require("../utils/passwordPolicy");
 
 const pendingEmailChangeSchema = new mongoose.Schema({
   requestId: { type: mongoose.Schema.Types.ObjectId, required: true },
@@ -36,11 +37,14 @@ const userSchema = new mongoose.Schema({
   password: {
     type: String,
     required: true,
-    minlength: 8,
-    maxlength: 72,
+    minlength: passwordPolicy.minLength,
     validate: [
-      validator.isStrongPassword,
-      "Password must be at least 8 characters long and include uppercase letters, lowercase letters, numbers, and symbols",
+      { validator: passwordPolicy.withinByteLimit, message: passwordPolicy.byteLimitMessage() },
+      {
+        // Surrounding whitespace cannot satisfy the strength rule, but the save hook uses it verbatim.
+        validator: (value) => validator.isStrongPassword(value.trim()),
+        message: "Password must be at least 8 characters long and include uppercase letters, lowercase letters, numbers, and symbols",
+      },
     ],
     select: false,
   },

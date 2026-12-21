@@ -44,6 +44,7 @@ const router = Router();
  *               password:
  *                 type: string
  *                 format: password
+ *                 description: Maximum 72 UTF-8 bytes. Surrounding spaces are preserved but do not count toward the existing minimum or strength rules.
  *                 example: Str0ngP@ssword!
  *               firstName:
  *                 type: string
@@ -74,6 +75,7 @@ const router = Router();
  *               password:
  *                 type: string
  *                 format: password
+ *                 description: Maximum 72 UTF-8 bytes. Surrounding spaces are preserved but do not count toward the existing minimum or strength rules.
  *                 example: Str0ngP@ssword!
  *               firstName:
  *                 type: string
@@ -122,6 +124,11 @@ const router = Router();
  *                 message:
  *                   type: string
  *             examples:
+ *               passwordByteLimit:
+ *                 summary: Password exceeds 72 UTF-8 bytes
+ *                 value:
+ *                   status: fail
+ *                   message: Password must not exceed 72 UTF-8 bytes
  *               invalidUsernameCharacters:
  *                 summary: Username uses unsupported characters
  *                 value:
@@ -253,6 +260,7 @@ router.post(
  *               password:
  *                 type: string
  *                 format: password
+ *                 description: Enter the exact password, including any surrounding spaces. Maximum 72 UTF-8 bytes.
  *                 example: Str0ngP@ssword!
  *     responses:
  *       200:
@@ -280,6 +288,11 @@ router.post(
  *         content:
  *           application/json:
  *             examples:
+ *               passwordByteLimit:
+ *                 summary: Password exceeds 72 UTF-8 bytes
+ *                 value:
+ *                   status: fail
+ *                   message: Password must not exceed 72 UTF-8 bytes
  *               requestValidation:
  *                 value:
  *                   status: fail
@@ -523,6 +536,7 @@ router.post(
  *               newPassword:
  *                 type: string
  *                 format: password
+ *                 description: Maximum 72 UTF-8 bytes. Surrounding spaces are preserved but do not count toward the existing minimum or strength rules.
  *                 example: NewStr0ngP@ssword!
  *     responses:
  *       200:
@@ -537,6 +551,11 @@ router.post(
  *         content:
  *           application/json:
  *             examples:
+ *               passwordByteLimit:
+ *                 summary: Password exceeds 72 UTF-8 bytes
+ *                 value:
+ *                   status: fail
+ *                   message: Password must not exceed 72 UTF-8 bytes
  *               missingBody:
  *                 summary: JSON request body is missing
  *                 value:
@@ -830,6 +849,7 @@ router.patch(
  *               currentPassword:
  *                 type: string
  *                 format: password
+ *                 description: Enter the exact password, including any surrounding spaces. Maximum 72 UTF-8 bytes.
  *               newEmail:
  *                 type: string
  *                 format: email
@@ -847,6 +867,11 @@ router.patch(
  *         content:
  *           application/json:
  *             examples:
+ *               currentPasswordByteLimit:
+ *                 summary: Current password exceeds 72 UTF-8 bytes
+ *                 value:
+ *                   status: fail
+ *                   message: Current password must not exceed 72 UTF-8 bytes
  *               missingBody:
  *                 value:
  *                   status: fail
@@ -980,10 +1005,12 @@ router.post("/me/email-change/confirm", validate(userSchema.confirmEmailChangeSc
  *               currentPassword:
  *                 type: string
  *                 format: password
+ *                 description: Enter the exact password, including any surrounding spaces. Maximum 72 UTF-8 bytes.
  *                 example: Str0ngP@ssword!
  *               newPassword:
  *                 type: string
  *                 format: password
+ *                 description: Maximum 72 UTF-8 bytes. Surrounding spaces are preserved but do not count toward the existing minimum or strength rules.
  *                 example: NewStr0ngP@ssword!
  *     responses:
  *       200:
@@ -998,6 +1025,16 @@ router.post("/me/email-change/confirm", validate(userSchema.confirmEmailChangeSc
  *         content:
  *           application/json:
  *             examples:
+ *               passwordByteLimit:
+ *                 summary: Password exceeds 72 UTF-8 bytes
+ *                 value:
+ *                   status: fail
+ *                   message: Password must not exceed 72 UTF-8 bytes
+ *               currentPasswordByteLimit:
+ *                 summary: Current password exceeds 72 UTF-8 bytes
+ *                 value:
+ *                   status: fail
+ *                   message: Current password must not exceed 72 UTF-8 bytes
  *               missingCurrentPassword:
  *                 summary: Current password field is missing
  *                 value:
