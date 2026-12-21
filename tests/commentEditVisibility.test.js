@@ -46,10 +46,24 @@ test("editing an owned comment on an active parent preserves the existing reply"
     assert.deepEqual(filter, { _id: commentId, post: postId, publisher: userId });
     assert.equal(update.text, text);
     assert.equal(options.returnDocument, "after");
+    assert.equal(options.runValidators, true);
     return comment;
   });
   assert.deepEqual(await edit(), {
     code: 200,
     body: { status: "success", message: "comment edited successfully", comment },
   });
+});
+
+
+test("comment model applies the same inclusive text limits as the requests", () => {
+  const validators = Comment.schema.path("text").validators;
+  assert.ok(validators.some(({ type, minlength }) => type === "minlength" && minlength === 1));
+  assert.ok(validators.some(({ type, maxlength }) => type === "maxlength" && maxlength === 1000));
+  const model = (text) => new Comment({ post: postId, publisher: userId, text });
+  for (const valid of [" x ", "x".repeat(1000)]) assert.ifError(model(valid).validateSync());
+  assert.equal(model("   ").validateSync().errors.text.kind, "required");
+  const error = model("x".repeat(1001)).validateSync().errors.text;
+  assert.equal(error.kind, "maxlength");
+  assert.equal(error.message, "Comment must not exceed 1000 characters");
 });

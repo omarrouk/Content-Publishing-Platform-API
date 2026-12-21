@@ -15,8 +15,8 @@ const commentSchema = new mongoose.Schema({
     type: String,
     required: [true, "Provide text to your comment"],
     trim: true,
-    minlenght: [1, "Comment must contain one or more characters"],
-    maxlength: [1000, "Comment must be less than 1000 characters"],
+    minlength: [1, "Comment must contain one or more characters"],
+    maxlength: [1000, "Comment must not exceed 1000 characters"],
   },
   createdAt: {
     type: Date,

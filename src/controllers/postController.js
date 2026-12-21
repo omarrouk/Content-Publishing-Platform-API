@@ -240,6 +240,7 @@ exports.editMyComment = async (req, res, next) => {
       },
       {
         returnDocument: "after",
+        runValidators: true,
       },
     );
 
