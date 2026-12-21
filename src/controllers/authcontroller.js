@@ -201,6 +201,7 @@ exports.resetMyPassword = async (req, res, next) => {
       message: "password resetted successfully",
     });
   } catch (error) {
+    res.locals.isPasswordResetFailure = true;
     next(error);
   }
 };

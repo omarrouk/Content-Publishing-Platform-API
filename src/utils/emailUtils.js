@@ -21,7 +21,7 @@ exports.sendEmail = async (emailObj) => {
     await sgMail.send(msg);
   } catch (error) {
     if (error.response) {
-      console.error(error.response.body);
+      console.error("PASSWORD_RECOVERY_MAIL_PROVIDER_FAILED");
     }
 
     if (error.isOperational) {

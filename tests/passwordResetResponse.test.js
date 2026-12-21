@@ -278,3 +278,83 @@ test("reset saves the password and consumes the expected recovery record togethe
   assert.ok(!JSON.stringify(missed.body).includes(fingerprint), "Conditional no-match must not reveal the write filter");
   assert.equal(write.mock.callCount(), 2, "A failed condition must not trigger a retry");
 });
+
+test("recovery mail logs a fixed event instead of provider details", async (t) => {
+  const sendgrid = require("@sendgrid/mail");
+  const configured = process.env.SENDGRID_API_KEY;
+  process.env.SENDGRID_API_KEY = "inert-in-process-fixture";
+  t.after(() => {
+    if (configured === undefined) delete process.env.SENDGRID_API_KEY;
+    else process.env.SENDGRID_API_KEY = configured;
+  });
+  const record = t.mock.method(console, "error", () => {});
+  const providerError = new Error("Synthetic provider failure");
+  providerError.response = { body: { marker: "inert-provider-detail" } };
+  const send = t.mock.method(sendgrid, "send", async () => { throw providerError; });
+  const user = { email: knownEmail, save: async () => {} };
+  t.mock.method(User, "findOne", async () => user);
+
+  const reply = await requestReset({ email: knownEmail }, (error, req, res) =>
+    errorHandler(error, req, res),
+  );
+  assert.equal(send.mock.callCount(), 1);
+  assert.deepEqual(record.mock.calls.map(({ arguments: args }) => args), [
+    ["PASSWORD_RECOVERY_MAIL_PROVIDER_FAILED"],
+  ]);
+  const { stack, ...publicBody } = reply.body;
+  const production = process.env.NODE_ENV === "production";
+  assert.deepEqual({ code: reply.code, body: publicBody }, {
+    code: 500,
+    body: { status: "error", message: production ? "Something went wrong!" : providerError.message },
+  });
+  assert.equal(typeof stack, production ? "undefined" : "string");
+});
+
+test("unexpected password reset failures change only the production log entry", async (t) => {
+  const { resetMyPassword } = require("../src/controllers/authcontroller");
+  const record = t.mock.method(console, "error", () => {});
+  const storageError = new Error("Synthetic storage failure");
+  storageError.info = { marker: "inert-storage-detail" };
+  const fixture = "synthetic-unexpected-storage-fixture";
+  let stage = "lookup";
+  const fingerprint = crypto.createHash("sha256").update(fixture).digest("hex");
+  const user = {
+    resetPasswordToken: fingerprint,
+    resetPasswordTokenExpiredAt: new Date(Date.now() + 60_000),
+    save: async () => { throw storageError; },
+  };
+  t.mock.method(User, "findOne", async () => {
+    if (stage === "lookup") throw storageError;
+    if (stage === "save") return user;
+    return null;
+  });
+  const request = async () => {
+    const reply = {};
+    const req = { body: { resetToken: fixture, newPassword: "SyntheticFixture3!" } };
+    const res = {
+      locals: {},
+      status(code) { reply.code = code; return this; },
+      json(body) { reply.body = body; return this; },
+    };
+    await resetMyPassword(req, res, (error) => errorHandler(error, req, res));
+    return reply;
+  };
+  const production = process.env.NODE_ENV === "production";
+  for (const failedStage of ["lookup", "save"]) {
+    stage = failedStage;
+    assert.deepEqual(await request(), {
+      code: 500,
+      body: production
+        ? { status: "error", message: "Something went wrong!" }
+        : { status: "error", message: storageError.message, stack: storageError.stack },
+    });
+  }
+  stage = "notFound";
+  const known = await request();
+  assert.equal(known.code, 400);
+  assert.equal(known.body.message, "reset token is invalid");
+  assert.deepEqual(record.mock.calls.map(({ arguments: args }) => args), production ? [
+    ["PASSWORD_RECOVERY_RESET_FAILED"],
+    ["PASSWORD_RECOVERY_RESET_FAILED"],
+  ] : []);
+});

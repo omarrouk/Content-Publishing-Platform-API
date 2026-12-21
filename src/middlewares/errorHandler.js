@@ -65,7 +65,13 @@ const errorHandler = (err, req, res, next) => {
     message,
   };
   if (!isProd) body.stack = err.stack;
-  if (isProd && !error.isOperational && !knownParserError) console.error("ERROR: ", error);
+  if (isProd && !error.isOperational && !knownParserError) {
+    if (res.locals?.isPasswordResetFailure) {
+      console.error("PASSWORD_RECOVERY_RESET_FAILED");
+    } else {
+      console.error("ERROR: ", error);
+    }
+  }
 
   return res.status(statusCode).json(body);
 };
