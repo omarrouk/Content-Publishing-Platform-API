@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const connectDB = require("./src/config/db");
 
 process.on("uncaughtException", (err) => {
@@ -39,10 +40,24 @@ async function start() {
     });
   });
 
+  let shuttingDown = false;
   process.on("SIGTERM", () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     console.log("👋 SIGTERM RECEIVED. Shutting down gracefully");
-    server.close(() => {
-      console.log("💥 Process terminated!");
+    server.close(async (error) => {
+      if (error) {
+        console.error("Shutdown failed: could not close the HTTP server.");
+        process.exitCode = 1;
+      }
+      try {
+        await mongoose.disconnect();
+      } catch {
+        console.error("Shutdown failed: could not close the MongoDB connection.");
+        process.exitCode = 1;
+        return;
+      }
+      if (!error) console.log("HTTP server and MongoDB connection closed.");
     });
   });
 }
