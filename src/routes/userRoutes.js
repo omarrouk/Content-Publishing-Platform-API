@@ -1419,6 +1419,16 @@ router.use(auth.restrictTo("ADMIN"));
  *                 value:
  *                   status: fail
  *                   message: not allowed to complete this function
+ *       409:
+ *         description: The action would remove the last active admin.
+ *         content:
+ *           application/json:
+ *             example: { status: fail, message: The last active admin cannot be deleted or demoted. }
+ *       503:
+ *         description: The connected MongoDB deployment does not support transactions.
+ *         content:
+ *           application/json:
+ *             example: { status: error, message: Account administration requires MongoDB with transaction support. }
  *       404:
  *         description: User not found
  *         content:
@@ -1481,6 +1491,16 @@ router.patch(
  *                   message: Provide a valid id, Provide a valid id
  *       403:
  *         $ref: '#/components/responses/AdminRequired'
+ *       409:
+ *         description: The action would remove the last active admin.
+ *         content:
+ *           application/json:
+ *             example: { status: fail, message: The last active admin cannot be deleted or demoted. }
+ *       503:
+ *         description: The connected MongoDB deployment does not support transactions.
+ *         content:
+ *           application/json:
+ *             example: { status: error, message: Account administration requires MongoDB with transaction support. }
  *       404:
  *         description: User not found
  *         content:

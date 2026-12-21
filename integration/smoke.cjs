@@ -1,33 +1,11 @@
 const assert = require("node:assert/strict");
-const { spawn } = require("node:child_process");
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
-const { setTimeout: delay } = require("node:timers/promises");
 const test = require("node:test");
 const mongoose = require("mongoose");
 
-async function waitForSocket(socket, state) {
-  for (let attempt = 0; attempt < 100; attempt++) {
-    if (state.error) throw new Error("Could not start mongod. Install MongoDB locally or set MONGOD_BIN to the executable.");
-    if (state.closed) throw new Error("Local mongod exited before opening its private socket.");
-    const file = await fs.lstat(socket).catch((error) => {
-      if (error.code !== "ENOENT") throw error;
-    });
-    if (file?.isSocket()) return;
-    await delay(50);
-  }
-  throw new Error("Local mongod did not open its private socket in time.");
-}
-
-async function stopMongo(child, state, closed) {
-  if (state.closed) return;
-  if (child.pid) child.kill("SIGTERM");
-  if (await Promise.race([closed.then(() => true), delay(5000, false, { ref: false })])) return;
-  child.kill("SIGKILL");
-  await closed;
-  throw new Error("Local mongod did not stop cleanly.");
-}
+const disposableMongo = require("./disposableMongo.cjs");
 
 function listen(app) {
   return new Promise((resolve, reject) => {
@@ -50,23 +28,10 @@ test("local API smoke", { timeout: 45_000 }, async (t) => {
   }
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "cp-smoke-"));
   const cwd = process.cwd();
-  let child, closed, server;
-  const state = {};
+  let replica, standalone, server;
   try {
-    const socket = path.join(directory, "smoke.sock");
-    if (Buffer.byteLength(socket) > 100) throw new Error("Temporary path is too long for a MongoDB Unix socket.");
-    const dbPath = path.join(directory, "data");
-    await fs.mkdir(dbPath);
-    child = spawn(process.env.MONGOD_BIN || "mongod", [
-      "--bind_ip", socket, "--unixSocketPrefix", directory, "--dbpath", dbPath,
-      "--logpath", path.join(directory, "mongod.log"),
-    ], { cwd: directory, env: { PATH: process.env.PATH || "", HOME: directory }, stdio: "ignore" });
-    closed = new Promise((resolve) => child.once("close", () => { state.closed = true; resolve(); }));
-    child.once("error", (error) => { state.error = error; });
-    await waitForSocket(socket, state);
-    await mongoose.connect(`mongodb://${encodeURIComponent(socket)}/smoke?directConnection=true`, {
-      serverSelectionTimeoutMS: 5000,
-    });
+    replica = await disposableMongo(directory, true);
+    await mongoose.connect(replica.uri, { serverSelectionTimeoutMS: 5000 });
 
     process.chdir(directory);
     process.env.JWT_SECRET = "disposable-integration-fixture-never-use-for-deployment";
@@ -130,6 +95,9 @@ test("local API smoke", { timeout: 45_000 }, async (t) => {
       success(login, 200, resumed);
       assert.equal(resumed.user._id, first.user._id);
       await request("GET", following, { token: resumed.token });
+      await t.test("first admin bootstrap and the last-admin invariant", () =>
+        require("./adminInvariant.cjs").verifyReplica({ base, request, spec, mongoUri: replica.uri }),
+      );
       await t.test("ownership, moderation and image lifecycle", () =>
         require("./ownershipMedia.cjs")({ base, request, spec, owner: resumed }),
       );
@@ -151,12 +119,19 @@ test("local API smoke", { timeout: 45_000 }, async (t) => {
       await t.test("Unicode post text length, photos and existing long text", () =>
         require("./postTextLength.cjs")({ request, spec, owner: resumed }),
       );
-      // Run last: this simulates loss of MongoDB after the HTTP server is already listening.
+      // Simulate loss of MongoDB after the HTTP server is already listening.
       await mongoose.disconnect();
       const unavailable = await fetch(`${base}/uploads/visibility-shared-post.png`, { signal: AbortSignal.timeout(5000) });
       assert.equal(unavailable.status, 503);
       assert.equal(unavailable.headers.get("cache-control"), "no-store");
       assert.equal((await unavailable.json()).message, "Image availability could not be checked.");
+      await replica.close();
+      replica = null;
+      await t.test("standalone MongoDB refuses only the guarded admin account operations", async () => {
+        standalone = await disposableMongo(directory, false);
+        await mongoose.connect(standalone.uri, { serverSelectionTimeoutMS: 5000 });
+        await require("./adminInvariant.cjs").verifyStandalone({ request, spec, mongoUri: standalone.uri });
+      });
     } finally {
       emailUtils.sendEmail = sendEmail;
       delete process.env.JWT_SECRET;
@@ -166,8 +141,9 @@ test("local API smoke", { timeout: 45_000 }, async (t) => {
     try {
       try { await closeHttp(server); } finally { await mongoose.disconnect(); }
     } finally {
-      try { if (child) await stopMongo(child, state, closed); }
-      finally { await fs.rm(directory, { recursive: true, force: true }); }
+      try {
+        try { if (replica) await replica.close(); } finally { if (standalone) await standalone.close(); }
+      } finally { await fs.rm(directory, { recursive: true, force: true }); }
     }
   }
 });

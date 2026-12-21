@@ -9,6 +9,7 @@
   "scripts": {
     "build:docs": "node scripts/build-swagger.js",
     "start": "nodemon server.js",
+    "bootstrap:admin": "node scripts/bootstrap-admin.js",
     "pretest": "npm run build:docs",
     "test": "node --test",
     "test:integration": "node scripts/run-integration.cjs"

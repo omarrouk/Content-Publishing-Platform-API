@@ -59,6 +59,18 @@ node server.js
 
 The build creates `generated/openapi.json` before removing development dependencies. The server serves that file at `/api-docs`; it doesn't need the documentation generator at runtime. The file is not committed. Run generation on every build and keep the generated file with the server files. If the file is missing or invalid, startup fails with a command to regenerate it. Keep the existing environment variables configured for the service.
 
+## First administrator
+
+Normal signup creates a `USER`. To assign the first administrator to an existing active account, sign up the account, verify its ID and the database configured in `MONGODB_URI`, then run this command locally:
+
+```bash
+npm run bootstrap:admin -- <existing-account-id>
+```
+
+The command does not create an account or password and refuses to run if an admin already exists or bootstrap already completed. There is no public bootstrap endpoint. After bootstrap, admins can use the existing account administration routes. Deleting or demoting the last active admin returns `409`, including when overlapping operations would otherwise leave none.
+
+Bootstrap, role updates, and account deletions require a transaction-capable MongoDB replica set or sharded cluster. The admin account routes return `503` on standalone MongoDB instead of performing an unguarded change. Other routes can still use a standalone database. For production, use a replica set with multiple members or another supported MongoDB deployment.
+
 ## Using the API
 
 - `/api/v1/users` handles accounts, sessions, profile updates, and following.
@@ -100,10 +112,10 @@ This regenerates the API reference, then runs the Node.js test runner. The defau
 
 ### Local integration smoke test
 
-With `mongod` installed locally on a system with Unix sockets, run:
+With `mongod` installed locally on a Unix-like system, run:
 
 ```bash
 npm run test:integration
 ```
 
-If `mongod` is not on `PATH`, set `MONGOD_BIN` to its executable path. The test starts its own temporary MongoDB on a private socket and runs the API on loopback. It does not use your `.env`, database, or mail service. It checks signup, login, sign-out, password recovery with fake mail, posting, ownership and moderation, repeatable likes and their read views, paginated comment and public profile reading, post text limits, photo replacement, and the visibility of posts and images after account deletion. It removes its temporary resources afterward. Set `NODE_ENV=production` to check production responses; the default is development.
+If `mongod` is not on `PATH`, set `MONGOD_BIN` to its executable path. The test connects to temporary MongoDB instances (a replica set and a standalone) over private Unix sockets and runs the API and replica-set traffic on loopback. It does not use your `.env`, database, or mail service. It checks first admin bootstrap and last-admin protection, signup, login, sign-out, password recovery with fake mail, posting, ownership and moderation, repeatable likes and their read views, paginated comment and public profile reading, post text limits, photo replacement, and the visibility of posts and images after account deletion. It removes its temporary resources afterward. Set `NODE_ENV=production` to check production responses; the default is development.

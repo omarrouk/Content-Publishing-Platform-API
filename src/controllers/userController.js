@@ -4,6 +4,7 @@ const User = require("../models/userModel");
 const Post = require("../models/postModel");
 const Follow = require("../models/followModel");
 const AppError = require("../utils/AppError");
+const { changeAccount } = require("../utils/adminAccounts");
 const { invalidateDocumentSessions } = require("../utils/sessionState");
 const { withUploadedImages, removeUnusedProfilePhoto } = require("../utils/imageUploads");
 
@@ -210,13 +211,7 @@ exports.updateUserRole = async (req, res, next) => {
     if (!userRole || !["ADMIN", "USER"].includes(userRole))
       throw new AppError("provide a valid user role", 400);
 
-    const user = await User.findByIdAndUpdate(
-      userId,
-      { role: userRole },
-      { returnDocument: "after" },
-    );
-
-    if (!user) throw new AppError("no user found with this id", 404);
+    const user = await changeAccount(req.user.id, userId, { newRole: userRole });
 
     res.status(200).json({
       status: "success",
@@ -233,18 +228,11 @@ exports.deleteUserAccount = async (req, res, next) => {
     const userId = req.params?.id;
     if (!userId) throw new AppError("provide a valid user id", 400);
 
-    const user = await User.findByIdAndUpdate(
-      userId,
-      { deletedAt: Date.now() },
-      { returnDocument: "after" },
-    );
-
-    if (!user) throw new AppError("no user found with this id", 404);
+    const user = await changeAccount(req.user.id, userId, { remove: true });
 
     res.status(200).json({
       status: "success",
       message: "user deleted successfully",
-      //TODO remove user
       user,
     });
   } catch (error) {
